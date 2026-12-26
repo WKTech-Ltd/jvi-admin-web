@@ -6,7 +6,7 @@ export type AdminRole = 'operations' | 'privacy' | 'access_manager';
 const ROLES: Record<AdminRole, { label: string; tone: BadgeTone }> = {
   operations: { label: 'Opérations', tone: 'blue' },
   privacy: { label: 'Confidentialité', tone: 'green' },
-  access_manager: { label: 'Gestion des accès', tone: 'purple' },
+  access_manager: { label: "Gestion d'accès", tone: 'purple' },
 };
 
 export function RoleBadge({ role }: { role: AdminRole }) {

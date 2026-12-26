@@ -19,12 +19,10 @@ export function Badge({
   children: ReactNode;
 }) {
   return (
-    <span
-      className={`inline-flex items-center gap-2 text-label ${TONES[tone].text}`}
-    >
+    <span className={`inline-flex items-center gap-2 ${TONES[tone].text}`}>
       <span
         aria-hidden="true"
-        className={`size-2 rounded-full ${TONES[tone].dot}`}
+        className={`size-2.5 rounded-full ${TONES[tone].dot}`}
       />
       {children}
     </span>

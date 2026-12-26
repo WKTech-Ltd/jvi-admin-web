@@ -1,6 +1,11 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { Select, TextArea, TextField } from '@/components/ui/field';
+import {
+  PasswordField,
+  Select,
+  TextArea,
+  TextField,
+} from '@/components/ui/field';
 
 afterEach(cleanup);
 
@@ -38,4 +43,18 @@ test("l'aide et l'erreur décrivent le champ, signalé invalide", () => {
     'Trop court.',
   ]);
   expect(input.getAttribute('aria-invalid')).toBe('true');
+});
+
+test("l'œil affiche puis remasque le mot de passe", () => {
+  render(<PasswordField label="Mot de passe" />);
+  const input = screen.getByLabelText<HTMLInputElement>('Mot de passe');
+  const eye = screen.getByRole('button', { name: 'Afficher le mot de passe' });
+  expect(input.type).toBe('password');
+
+  fireEvent.click(eye);
+  expect(input.type).toBe('text');
+  expect(eye.getAttribute('aria-pressed')).toBe('true');
+
+  fireEvent.click(eye);
+  expect(input.type).toBe('password');
 });

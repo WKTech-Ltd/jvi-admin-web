@@ -2,13 +2,29 @@ import type { ComponentProps } from 'react';
 import { Spinner } from './spinner';
 
 const VARIANTS = {
-  primary: 'bg-primary text-on-primary hover:bg-primary-hover',
-  secondary: 'bg-indigo text-white hover:bg-indigo-hover',
-  danger: 'bg-danger text-white hover:bg-danger-hover',
+  primary:
+    'bg-primary text-on-primary hover:bg-primary-hover disabled:bg-disabled',
+  secondary: 'bg-indigo text-white hover:bg-indigo-hover disabled:bg-disabled',
+  danger: 'bg-danger text-white hover:bg-danger-hover disabled:bg-disabled',
+  ghost:
+    'font-medium! text-white hover:bg-surface-2 disabled:bg-transparent disabled:text-disabled',
 };
 
+const SIZES = {
+  /** Dans une ligne de tableau. */
+  sm: 'h-8 min-w-30 gap-1 rounded-sm px-4 font-display text-help font-semibold',
+  /** Dans une page. */
+  md: 'h-11 gap-2 rounded-md px-6 font-display text-lg font-semibold',
+  /** En bas d'une modale. */
+  lg: 'h-12 gap-2 rounded-sm px-4 font-bold',
+  /** Sur les pages de connexion. */
+  xl: 'h-16 gap-2 rounded-md px-6 font-display text-lg font-bold',
+};
+
+/** Une icône se passe en enfant, avant le texte. */
 export function Button({
   variant = 'primary',
+  size = 'md',
   pending = false,
   type = 'button',
   disabled,
@@ -17,6 +33,7 @@ export function Button({
   ...props
 }: ComponentProps<'button'> & {
   variant?: keyof typeof VARIANTS;
+  size?: keyof typeof SIZES;
   /** Action en cours : le bouton est bloqué, pour éviter un double envoi. */
   pending?: boolean;
 }) {
@@ -26,7 +43,7 @@ export function Button({
       type={type}
       disabled={disabled || pending}
       aria-busy={pending}
-      className={`inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md px-4 font-semibold disabled:cursor-not-allowed disabled:bg-disabled disabled:text-black ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex cursor-pointer items-center justify-center disabled:cursor-not-allowed [&>svg]:size-4 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
     >
       {pending && (
         <Spinner className="size-4 border-current border-t-transparent" />
