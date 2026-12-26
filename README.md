@@ -55,6 +55,7 @@ Prérequis : Node.js 24.15 ou plus (version 24, voir `.nvmrc`) et [gitleaks](htt
 ```bash
 nvm use
 npm ci
+cp .env.example .env.local
 npm run dev -- -p 5173
 ```
 
@@ -62,7 +63,9 @@ L'interface répond sur <http://localhost:5173>. Le port 5173 évite un conflit 
 
 ### Se brancher sur le backend local
 
-Aucune variable d'environnement n'est encore lue par ce projet. Côté backend, dans `.env.development` :
+Ce projet lit une seule variable, `NEXT_PUBLIC_API_URL` : l'adresse de l'API, sans chemin (`http://localhost:3000` en local). Next.js la recopie dans le JavaScript au moment du build : la changer demande un nouveau build, et elle ne doit contenir aucun secret.
+
+Côté backend, dans `.env.development` :
 
 ```bash
 CORS_ORIGIN=http://localhost:5173
@@ -82,7 +85,7 @@ D'après le guide [Project structure](https://nextjs.org/docs/app/getting-starte
 | `app/<route>/_components/` | Composants utilisés par cette seule route |
 | `components/ui/` | Briques visuelles, sans rien de propre à JVI |
 | `components/` | Composants partagés qui connaissent l'API (rôles, métriques) |
-| `lib/` | Fonctions sans affichage : appels à l'API, session, formats (à créer au premier besoin) |
+| `lib/` | Fonctions sans affichage : appels à l'API, session, formats |
 | `__tests__/` | Tests unitaires |
 
 Fichiers en `kebab-case`, composants en `PascalCase`, exports nommés sauf pour les fichiers spéciaux de Next.js. `'use client'` se place au point d'entrée (l'écran), pas dans chaque composant.
