@@ -1,26 +1,106 @@
 @import 'tailwindcss';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Valeurs mesurées sur des captures de la maquette Figma, à une nuance ou
+ * 2-4 px près. [P] signale une proposition absente de la maquette.
+ *
+ * Espacements : la maquette avance par pas de 8 px, déjà couverts par
+ * l'échelle de Tailwind (2 = 8 px, 4 = 16 px, 6 = 24 px... 16 = 64 px).
+ */
+@theme {
+  /* Fonds, du plus profond au plus clair */
+  --color-app: #000000;
+  --color-surface-1: #0d0d0d;
+  --color-popover: #121212;
+  --color-surface-2: #191919;
+  --color-surface-3: #2e2e2e;
+
+  /* Texte secondaire et contours */
+  --color-muted: #8c8c8c; /* [P] */
+  --color-border: #191919;
+  --color-field: #485053;
+  --color-focus: #feac8c; /* [P] */
+
+  /* Actions et états */
+  --color-primary: #fe4f1c;
+  --color-primary-hover: #e54517; /* [P] */
+  --color-on-primary: #000000; /* [P] la maquette met du blanc, trop peu lisible */
+  --color-danger: #ed001f;
+  --color-danger-hover: #c9001a; /* [P] */
+  --color-indigo: #393f9e;
+  --color-indigo-hover: #2f3485; /* [P] */
+  --color-success: #10d9ac;
+  --color-disabled: #898a8d;
+  --color-lavender: #cbbdf6;
+
+  /* Rôles administrateur : la puce, puis le libellé quand il est plus foncé */
+  --color-role-access: #a08ef9;
+  --color-role-privacy: #9de9cc;
+  --color-role-privacy-text: #4aa785;
+  --color-role-ops: #b4e0fe;
+  --color-role-ops-text: #59a8d4;
+  --color-role-pending: #6e6e6e;
+
+  /* Styles de texte : une classe pose taille, interligne et graisse */
+  --text-auth-title: 2.625rem; /* 42 px */
+  --text-auth-title--line-height: 3.125rem;
+  --text-auth-title--font-weight: 600;
+  --text-page-title: 2.25rem; /* 36 px */
+  --text-page-title--line-height: 2.75rem;
+  --text-page-title--font-weight: 600;
+  --text-quote: 1.875rem; /* 30 px */
+  --text-quote--line-height: 2.5rem;
+  --text-quote--font-weight: 600;
+  --text-modal-title: 1.5rem; /* 24 px */
+  --text-modal-title--line-height: 2rem;
+  --text-modal-title--font-weight: 600;
+  --text-setting: 1.5rem; /* 24 px */
+  --text-setting--line-height: 2rem;
+  --text-section: 1.25rem; /* 20 px */
+  --text-section--line-height: 1.75rem;
+  --text-section--font-weight: 600;
+  --text-cell: 1.0625rem; /* 17 px */
+  --text-cell--line-height: 1.5rem;
+  --text-body: 1rem; /* 16 px */
+  --text-body--line-height: 1.375rem;
+  --text-label: 0.875rem; /* 14 px */
+  --text-label--line-height: 1.25rem;
+  --text-help: 0.8125rem; /* 13 px */
+  --text-help--line-height: 1.125rem;
+
+  /* Arrondis : remplacent ceux de Tailwind, dont les valeurs diffèrent */
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+
+  /* Dimensions fixes : w-sidebar, h-topbar, max-w-modal */
+  --spacing-sidebar: 212px;
+  --spacing-topbar: 68px;
+  --container-modal: 540px;
 }
 
+/* Polices chargées par next/font dans app/layout.tsx */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-auth: var(--font-manrope), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background: var(--color-app);
+    color: var(--color-white);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
 }
