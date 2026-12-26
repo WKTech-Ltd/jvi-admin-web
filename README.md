@@ -1,36 +1,119 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JVI Admin Web
 
-## Getting Started
+Interface web d'administration de JVI (Journal de Vie Intelligent), l'application de journal personnel présentée aux utilisateurs sous le nom **Griomino**.
 
-First, run the development server:
+Elle permet aux porteurs du projet et à l'équipe technique de surveiller le service, de suivre des métriques agrégées, de publier la politique de confidentialité et de gérer les comptes administrateurs. Elle ne parle qu'à l'API d'administration de [jvi-backend](https://github.com/WKTech-Ltd/jvi-backend) (`/v1/admin/*`).
+
+> **État : en démarrage.** Le socle (Next.js, tests, CI) est en place. Aucun des écrans décrits plus bas n'est encore développé.
+
+## Ce que l'interface ne fait pas
+
+- Elle ne montre **jamais** le texte d'un récit, ni les données ou le consentement d'une personne en particulier : uniquement des agrégats.
+- Elle n'offre aucun accès direct à la base de données.
+- Elle ne sert pas aux utilisateurs du journal, qui passent par l'application mobile. Un compte utilisateur ne peut pas s'y connecter.
+
+## Écrans prévus
+
+| Écran | Contenu | Route de l'API | Permission |
+|---|---|---|---|
+| Connexion | Mot de passe puis passkey, première inscription de la passkey, invitation | `/v1/admin/auth/*` | aucune |
+| État du service | Neo4j, Redis, files de traitement, modules | `GET /v1/admin/monitoring/status` | `infrastructure:read` |
+| Coût de l'IA | Appels, coût et temps par usage, budget du mois | `GET /v1/admin/ai-usage` | `infrastructure:read` |
+| Usage | Entrées, utilisateurs actifs, restitutions, export CSV | `GET /v1/admin/privacy/usage` | `usage-metrics:read` |
+| Rétention | Retour des utilisateurs à J7 et J30, export CSV | `GET /v1/admin/privacy/retention` | `privacy-metrics:read` |
+| Chiffrement | Compteurs agrégés du chiffrement des entrées | `GET /v1/admin/privacy/encryption-status` | `privacy-metrics:read` |
+| Politique de confidentialité | Versions publiées, publication d'une nouvelle version | `/v1/admin/privacy/consent-policy` | `privacy-settings:read`, `privacy-policy:publish` |
+| Administrateurs | Comptes, invitations, rôles, statuts, demandes à approuver | `/v1/admin/accounts/*` | `admin-accounts:manage` |
+| Historique | Actions des administrateurs, vérification d'intégrité | `/v1/admin/audit/*` | `audit:read` |
+
+### Rôles
+
+| Rôle | Accès |
+|---|---|
+| `operations` | État du service et coût de l'IA |
+| `privacy` | Usage, rétention, chiffrement et politique de confidentialité |
+| `access_manager` | Tous les écrans |
+
+L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API qui autorise ou refuse.
+
+> Côté backend, trois éléments sont encore sur la branche `feat/admin-historique`, pas dans `develop` : l'accès de `access_manager` à tous les écrans, la liste des versions de la politique et la vérification d'intégrité de l'historique. Retirer cette note après la fusion.
+
+## Règles à respecter dans le code
+
+- **Jetons en mémoire seulement** : ni `localStorage`, ni `sessionStorage`, ni journaux. Le jeton d'accès dure 15 minutes ; la session se ferme après 8 heures d'inactivité, ou 12 heures au total.
+- **Un seul renouvellement à la fois** : le jeton de renouvellement change à chaque usage. En présenter un ancien ferme toute la session.
+- **Actions sensibles** (comptes, rôles, approbations, publication de la politique) : elles exigent une passkey vérifiée depuis moins de cinq minutes. Si l'une d'elles répond `403`, redemander la passkey et relancer l'action **une seule fois** : l'API répond aussi `403` quand le rôle est insuffisant, sans `code` pour distinguer les deux cas.
+- **Publier la politique est immédiat et définitif** : l'écran doit l'annoncer et demander confirmation.
+- **Valeurs masquées** : une valeur `suppressed` concerne trop peu de personnes, une valeur `pending` n'est pas encore complète. L'afficher comme telle, jamais comme zéro.
+- **Erreurs** : se fier au champ `code` de la réponse quand il existe, jamais au texte de `message`.
+
+## Démarrage
+
+Prérequis : Node.js 24.15 ou plus (version 24, voir `.nvmrc`) et [gitleaks](https://github.com/gitleaks/gitleaks), utilisé par le hook de commit.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+nvm use
+npm ci
+npm run dev -- -p 5173
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+L'interface répond sur <http://localhost:5173>. Le port 5173 évite un conflit avec le backend, qui utilise le 3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Se brancher sur le backend local
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Aucune variable d'environnement n'est encore lue par ce projet. Côté backend, dans `.env.development` :
 
-## Learn More
+```bash
+CORS_ORIGIN=http://localhost:5173
+ADMIN_WEBAUTHN_ORIGIN=http://localhost:5173
+ADMIN_WEBAUTHN_RP_ID=localhost
+```
 
-To learn more about Next.js, take a look at the following resources:
+L'origine doit être exacte, port compris, sinon la passkey est refusée. Il faut aussi les deux secrets admin et un premier compte : voir [Authentification de l'administration](https://github.com/WKTech-Ltd/jvi-backend/blob/develop/docs/admin-authentication.md).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | Serveur de développement |
+| `npm run build` | Build de production |
+| `npm start` | Sert le build de production |
+| `npm run lint` | ESLint |
+| `npm run format` | Met en forme le code avec Prettier |
+| `npm run format:check` | Vérifie la mise en forme sans rien modifier |
+| `npm run typecheck` | Génère les types des routes, puis vérifie TypeScript |
+| `npm test` | Tests unitaires (Vitest) |
+| `npm run test:watch` | Tests relancés à chaque modification |
 
-## Deploy on Vercel
+## Technologies
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Vitest et Testing Library.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Cette version de Next.js diffère des précédentes : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'écrire du code.
+
+## Contribuer
+
+Mêmes règles que le backend :
+
+- `develop` est la branche d'intégration, `main` ne reçoit que les versions. Pas de commit direct sur l'une ou l'autre.
+- Les branches de travail s'appellent `type/<n>-slug` (exemple : `feat/3-connexion`), partent de `develop` et y reviennent par PR.
+- Les messages suivent les [Conventional Commits](https://www.conventionalcommits.org/), en minuscules (exemple : `feat(auth): ajouter la connexion par passkey`).
+
+À chaque commit, husky lance gitleaks, le lint, la vérification du formatage et les tests, puis contrôle le message.
+
+**CI** (`.github/workflows/ci.yml`), sur chaque PR et chaque push vers `develop` et `main` :
+
+| Job | Vérifie |
+|---|---|
+| `quality` | Lint, formatage, types, tests |
+| `build` | Build de production |
+| `security` | Secrets dans l'historique (gitleaks), vulnérabilités `high` et `critical` des dépendances de production |
+
+## Documentation liée
+
+Dans le dépôt [jvi-backend](https://github.com/WKTech-Ltd/jvi-backend) :
+
+- [Authentification de l'administration](https://github.com/WKTech-Ltd/jvi-backend/blob/develop/docs/admin-authentication.md) : comptes, sessions, rôles, historique
+- [Conventions de l'API](https://github.com/WKTech-Ltd/jvi-backend/blob/develop/docs/api.md) : version, erreurs, pagination
+- [Publier la politique de confidentialité](https://github.com/WKTech-Ltd/jvi-backend/blob/develop/docs/politique-version.md)
+- [Environnements](https://github.com/WKTech-Ltd/jvi-backend/blob/develop/docs/environnements.md) : variables et déploiement
