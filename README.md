@@ -44,7 +44,8 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Un seul renouvellement à la fois** : le jeton de renouvellement change à chaque usage. En présenter un ancien ferme toute la session.
 - **Actions sensibles** (comptes, rôles, approbations, publication de la politique) : elles exigent une passkey vérifiée depuis moins de cinq minutes. Si l'une d'elles répond `403`, redemander la passkey et relancer l'action **une seule fois** : l'API répond aussi `403` quand le rôle est insuffisant, sans `code` pour distinguer les deux cas.
 - **Publier la politique est immédiat et définitif** : l'écran doit l'annoncer et demander confirmation.
-- **Valeurs masquées** : une valeur `suppressed` concerne trop peu de personnes, une valeur `pending` n'est pas encore complète. L'afficher comme telle, jamais comme zéro.
+- **Valeurs masquées** : une valeur `suppressed` concerne trop peu de personnes, une valeur `pending` n'est pas encore complète. L'afficher comme telle, jamais comme zéro, avec `MetricValue` (`components/metric-value.tsx`).
+- **États communs** : `LoadingState`, `EmptyState` et `ErrorState` (`components/states.tsx`), les mêmes sur tous les écrans.
 - **Erreurs** : se fier au champ `code` de la réponse quand il existe, jamais au texte de `message`.
 
 ## Démarrage
