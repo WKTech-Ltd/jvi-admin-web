@@ -40,6 +40,8 @@ jobs:
       contents: read
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      # Exigée au build. Ce build n'est pas déployé : l'adresse locale suffit.
+      NEXT_PUBLIC_API_URL: 'http://localhost:3000'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
