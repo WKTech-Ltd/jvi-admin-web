@@ -46,8 +46,8 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Publier la politique est immédiat et définitif** : l'écran doit l'annoncer et demander confirmation, avec `ConfirmModal` (`components/ui/confirm-modal.tsx`).
 - **Valeurs masquées** : une valeur `suppressed` concerne trop peu de personnes, une valeur `pending` n'est pas encore complète. L'afficher comme telle, jamais comme zéro, avec `MetricValue` (`components/metric-value.tsx`).
 - **États communs** : `LoadingState`, `EmptyState` et `ErrorState` (`components/ui/states.tsx`), les mêmes sur tous les écrans.
-- **Appels à l'API** : toujours par `callApi` (`lib/api.ts`), jamais par `fetch` directement.
-- **Erreurs** : se fier au champ `code` de la réponse quand il existe, jamais au texte de `message`.
+- **Appels à l'API** : toujours par `callApi` (`lib/api.ts`), jamais par `fetch` directement. Les types des réponses sont dans `lib/api-types.ts`, recopiés du backend : les mettre à jour avec lui.
+- **Erreurs** : tout échec est une `ApiError`. Afficher son `message`, en français. Pour choisir quoi faire, se fier à `status` et à `code`, jamais aux textes de l'API (`details`).
 
 ## Démarrage
 

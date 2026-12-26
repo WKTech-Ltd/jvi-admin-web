@@ -1,5 +1,4 @@
-/** Statuts renvoyés par l'API d'administration avec chaque métrique. */
-export type MetricStatus = 'available' | 'suppressed' | 'pending';
+import type { MetricStatus } from '@/lib/api-types';
 
 const HIDDEN = {
   suppressed: { label: 'Masqué', reason: 'Trop peu de personnes concernées' },

@@ -1,7 +1,5 @@
+import type { AdminRole } from '@/lib/api-types';
 import { Badge, type BadgeTone } from './ui/badge';
-
-/** Rôles définis par l'API d'administration. */
-export type AdminRole = 'operations' | 'privacy' | 'access_manager';
 
 const ROLES: Record<AdminRole, { label: string; tone: BadgeTone }> = {
   operations: { label: 'Opérations', tone: 'blue' },

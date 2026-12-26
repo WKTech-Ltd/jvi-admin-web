@@ -6,23 +6,74 @@ import { API_URL } from './api-url';
  */
 const TIMEOUT_MS = 20_000;
 
-/** Refus de l'API. Sans la requête ni la réponse : il peut finir en console. */
+const UNREACHABLE =
+  'Connexion au serveur impossible. Vérifiez votre accès à Internet, puis réessayez.';
+const TIMED_OUT =
+  "Le serveur met trop de temps à répondre. Vérifiez si l'action a été prise en compte avant de réessayer.";
+
+/**
+ * L'API répond en anglais aux erreurs de validation, de débit et de serveur :
+ * l'écran affiche donc ces textes. Un 401 ou un 403 a plusieurs causes que
+ * l'API ne distingue pas, le message non plus. Ne pas conseiller de recharger
+ * la page : les jetons ne vivent qu'en mémoire, la session serait perdue.
+ */
+const MESSAGES: Partial<Record<number, string>> = {
+  400: 'Une information envoyée est manquante ou incorrecte.',
+  401: 'Identifiants refusés, ou session terminée.',
+  403: 'Vos droits ne permettent pas cette action, ou votre passkey doit être vérifiée à nouveau.',
+  404: "Cet élément n'existe pas ou n'existe plus.",
+  409: "Cette action n'est pas possible dans l'état actuel des données.",
+  429: 'Trop de demandes en peu de temps. Patientez avant de réessayer.',
+  500: 'Le serveur a rencontré une erreur. Réessayez plus tard.',
+  // Une invitation dont le courriel n'est pas parti est créée malgré le 503.
+  503: "Le service est indisponible. Vérifiez si l'action a été prise en compte avant de réessayer.",
+};
+
+/**
+ * Échec d'un appel. `message` est en français et peut s'afficher tel quel. Rien
+ * de la requête n'y figure : l'erreur peut finir en console.
+ */
 export class ApiError extends Error {
   constructor(
-    readonly status: number,
+    message: string,
+    /** Statut HTTP, ou `null` si aucune réponse n'est arrivée. */
+    readonly status: number | null,
+    /** Seul champ auquel se fier pour distinguer deux cas d'un même statut. */
     readonly code?: string,
+    /** Textes de l'API, parfois en anglais. */
+    readonly details: string[] = [],
   ) {
-    super(`L'API a répondu ${status}${code ? ` (${code})` : ''}.`);
+    super(message);
     this.name = 'ApiError';
   }
 }
 
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Une panne de l'hébergeur peut répondre autre chose que le JSON de l'API. */
+function toApiError(status: number, body: unknown): ApiError {
+  const { code, message } = (body ?? {}) as Record<string, unknown>;
+  return new ApiError(
+    MESSAGES[status] ?? `Une erreur inattendue est survenue (${status}).`,
+    status,
+    typeof code === 'string' ? code : undefined,
+    // Une liste quand la validation refuse plusieurs champs.
+    [message].flat().filter((text) => typeof text === 'string'),
+  );
+}
+
 /**
- * Seul point d'appel de l'API : `callApi<Reponse>('/v1/admin/…', { token })`.
+ * Seul point d'appel de l'API : `callApi<AccountsPage>('/v1/admin/accounts',
+ * { token })`, avec les types de `api-types.ts`. Tout échec est une `ApiError`.
  *
- * `T` décrit la réponse attendue, sans la vérifier à l'exécution. Passé le
- * délai, l'appel échoue avec une erreur `TimeoutError` ; une action a pu
- * aboutir malgré tout côté serveur, ne pas la relancer automatiquement.
+ * `T` décrit la réponse attendue, sans la vérifier à l'exécution. Un appel sans
+ * réponse a pu aboutir côté serveur : ne pas le relancer automatiquement.
  */
 export async function callApi<T = unknown>(
   path: `/v1/${string}`,
@@ -37,7 +88,7 @@ export async function callApi<T = unknown>(
     token?: string;
   } = {},
 ): Promise<T> {
-  const response = await fetch(API_URL + path, {
+  const request: RequestInit = {
     method,
     headers: {
       ...(body && { 'Content-Type': 'application/json' }),
@@ -47,12 +98,22 @@ export async function callApi<T = unknown>(
     // Données d'administration : le navigateur n'en garde pas de copie.
     cache: 'no-store',
     signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
+  };
 
-  if (!response.ok) {
-    // Une panne du serveur ou de l'hébergeur peut répondre autre chose que du JSON.
-    const error = await response.json().catch(() => null);
-    throw new ApiError(response.status, error?.code);
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(API_URL + path, request);
+    text = await response.text();
+  } catch (error) {
+    // Cause non reprise : le navigateur l'écrit déjà en console.
+    const timedOut = (error as Error).name === 'TimeoutError';
+    throw new ApiError(timedOut ? TIMED_OUT : UNREACHABLE, null);
   }
-  return response.json();
+
+  const data = parseJson(text);
+  if (!response.ok || data === undefined) {
+    throw toApiError(response.status, data);
+  }
+  return data as T;
 }
