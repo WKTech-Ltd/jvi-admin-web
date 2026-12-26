@@ -27,6 +27,7 @@
   --color-on-primary: #000000; /* [P] la maquette met du blanc, trop peu lisible */
   --color-danger: #ed001f;
   --color-danger-hover: #c9001a; /* [P] */
+  --color-danger-text: #ff5c6c; /* [P] rouge plus clair, lisible en petit texte */
   --color-indigo: #393f9e;
   --color-indigo-hover: #2f3485; /* [P] */
   --color-success: #10d9ac;

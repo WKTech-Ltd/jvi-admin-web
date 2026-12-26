@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { Button } from './button';
+import { Spinner } from './spinner';
 
 const LAYOUT =
   'flex flex-col items-center justify-center gap-4 p-8 text-center';
@@ -6,10 +8,7 @@ const LAYOUT =
 export function LoadingState() {
   return (
     <div role="status" className={`${LAYOUT} text-muted`}>
-      <span
-        aria-hidden="true"
-        className="size-8 rounded-full border-2 border-surface-3 border-t-primary motion-safe:animate-spin"
-      />
+      <Spinner className="size-8 border-surface-3 border-t-primary" />
       <p>Chargement…</p>
     </div>
   );
@@ -30,13 +29,7 @@ export function ErrorState({
   return (
     <div role="alert" className={LAYOUT}>
       <p>{message}</p>
-      <button
-        type="button"
-        onClick={() => onRetry()}
-        className="h-10 cursor-pointer rounded-md bg-primary px-4 font-semibold text-on-primary hover:bg-primary-hover"
-      >
-        Réessayer
-      </button>
+      <Button onClick={() => onRetry()}>Réessayer</Button>
     </div>
   );
 }

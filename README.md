@@ -45,7 +45,7 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Actions sensibles** (comptes, rôles, approbations, publication de la politique) : elles exigent une passkey vérifiée depuis moins de cinq minutes. Si l'une d'elles répond `403`, redemander la passkey et relancer l'action **une seule fois** : l'API répond aussi `403` quand le rôle est insuffisant, sans `code` pour distinguer les deux cas.
 - **Publier la politique est immédiat et définitif** : l'écran doit l'annoncer et demander confirmation.
 - **Valeurs masquées** : une valeur `suppressed` concerne trop peu de personnes, une valeur `pending` n'est pas encore complète. L'afficher comme telle, jamais comme zéro, avec `MetricValue` (`components/metric-value.tsx`).
-- **États communs** : `LoadingState`, `EmptyState` et `ErrorState` (`components/states.tsx`), les mêmes sur tous les écrans.
+- **États communs** : `LoadingState`, `EmptyState` et `ErrorState` (`components/ui/states.tsx`), les mêmes sur tous les écrans.
 - **Erreurs** : se fier au champ `code` de la réponse quand il existe, jamais au texte de `message`.
 
 ## Démarrage
@@ -71,6 +71,21 @@ ADMIN_WEBAUTHN_RP_ID=localhost
 ```
 
 L'origine doit être exacte, port compris, sinon la passkey est refusée. Il faut aussi les deux secrets admin et un premier compte : voir [Authentification de l'administration](https://github.com/WKTech-Ltd/jvi-backend/blob/develop/docs/admin-authentication.md).
+
+## Organisation du code
+
+D'après le guide [Project structure](https://nextjs.org/docs/app/getting-started/project-structure) de Next.js : `app/` sert au routage, le code partagé vit à la racine.
+
+| Dossier | Contenu |
+|---|---|
+| `app/` | Routes : `page.tsx`, `layout.tsx`, `error.tsx`… |
+| `app/<route>/_components/` | Composants utilisés par cette seule route |
+| `components/ui/` | Briques visuelles, sans rien de propre à JVI |
+| `components/` | Composants partagés qui connaissent l'API (rôles, métriques) |
+| `lib/` | Fonctions sans affichage : appels à l'API, session, formats (à créer au premier besoin) |
+| `__tests__/` | Tests unitaires |
+
+Fichiers en `kebab-case`, composants en `PascalCase`, exports nommés sauf pour les fichiers spéciaux de Next.js. `'use client'` se place au point d'entrée (l'écran), pas dans chaque composant.
 
 ## Scripts
 
