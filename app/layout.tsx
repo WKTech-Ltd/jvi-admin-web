@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Manrope } from 'next/font/google';
 import './globals.css';
 
-// Inter pour l'interface, Manrope pour les pages de connexion
+// Inter pour l'interface, Manrope pour les boutons et les pages de connexion
 const inter = Inter({
   variable: '--font-inter',
   subsets: ['latin'],

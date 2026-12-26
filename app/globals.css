@@ -17,16 +17,19 @@
 
   /* Texte secondaire et contours */
   --color-muted: #8c8c8c; /* [P] */
-  --color-border: #191919;
-  --color-field: #485053;
-  --color-focus: #feac8c; /* [P] */
+  --color-border: #262626;
+  --color-border-strong: #484848; /* sous l'en-tête des tableaux */
+  --color-field: #bbced7;
+  --color-field-auth: #5b5474;
+  --color-focus: #feac8c; /* teinte de l'orange dans le design system */
 
   /* Actions et états */
   --color-primary: #fe4f1c;
   --color-primary-hover: #e54517; /* [P] */
-  --color-on-primary: #000000; /* [P] la maquette met du blanc, trop peu lisible */
+  --color-on-primary: #ffffff; /* contraste de 3,3:1, sous les 4,5:1 conseillés */
   --color-danger: #ed001f;
   --color-danger-hover: #c9001a; /* [P] */
+  --color-danger-text: #ff5c6c; /* [P] rouge plus clair, lisible en petit texte */
   --color-indigo: #393f9e;
   --color-indigo-hover: #2f3485; /* [P] */
   --color-success: #10d9ac;
@@ -84,7 +87,7 @@
 /* Polices chargées par next/font dans app/layout.tsx */
 @theme inline {
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-auth: var(--font-manrope), system-ui, sans-serif;
+  --font-display: var(--font-manrope), system-ui, sans-serif;
 }
 
 @layer base {
