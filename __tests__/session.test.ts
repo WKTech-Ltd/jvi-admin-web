@@ -13,11 +13,14 @@ import {
 import type { Session } from '@/lib/api-types';
 
 type Reply = { status: number; body: object } | 'coupe';
+type Call = { path?: string; token?: string; body: unknown };
 
 // Un vrai serveur HTTP : il répond dans l'ordre de `replies` et note les appels.
 let server: Server;
 let replies: Reply[];
-let calls: { path?: string; token?: string; body: unknown }[];
+let calls: Call[];
+/** Remplace `replies` quand l'ordre d'arrivée n'est pas connu d'avance. */
+let answer: ((call: Call) => Reply | Promise<Reply>) | null;
 let session: typeof import('@/lib/session');
 
 const opened: Session = {
@@ -58,12 +61,13 @@ beforeAll(async () => {
   server = createServer(async (request, response) => {
     let body = '';
     for await (const chunk of request) body += chunk;
-    calls.push({
+    const call: Call = {
       path: request.url,
       token: request.headers.authorization,
       body: body ? JSON.parse(body) : null,
-    });
-    const reply = replies.shift();
+    };
+    calls.push(call);
+    const reply = answer ? await answer(call) : replies.shift();
     if (!reply || reply === 'coupe') return void request.socket.destroy();
     response.writeHead(reply.status).end(JSON.stringify(reply.body));
   });
@@ -78,6 +82,7 @@ beforeEach(async () => {
   session = await import('@/lib/session');
   session.openSession(opened);
   calls = [];
+  answer = null;
 });
 
 afterEach(() => {
@@ -188,4 +193,75 @@ test('un renouvellement sans réponse garde la session', async () => {
   ).rejects.toMatchObject({ status: null });
   expect(session.getAdmin()).toEqual(opened.admin);
   expect(await session.callWithSession('/v1/admin/accounts')).toEqual(ok.body);
+});
+
+/**
+ * La règle du backend : présenter un jeton de renouvellement déjà utilisé ferme
+ * la session. Le jeton d'accès de départ est expiré.
+ */
+function backend({ closed = false } = {}) {
+  let current = 1;
+  return ({ path, token, body }: Call): Reply => {
+    if (path === '/v1/admin/auth/refresh') {
+      const { refreshToken } = body as { refreshToken: string };
+      closed ||= refreshToken !== `renouvellement-${current}`;
+      return closed ? expired : renewed(++current);
+    }
+    const valid = current > 1 && token === `Bearer acces-${current}`;
+    return valid && !closed ? ok : expired;
+  };
+}
+
+const renewals = () =>
+  calls.filter(({ path }) => path === '/v1/admin/auth/refresh');
+
+const readThree = () =>
+  Promise.allSettled([
+    session.callWithSession('/v1/admin/accounts'),
+    session.callWithSession('/v1/admin/audit/events'),
+    session.callWithSession('/v1/admin/ai-usage'),
+  ]);
+
+test.each([
+  ['refusées avec un jeton expiré', 0, 7],
+  ['parties après 14 minutes', 14, 4],
+])(
+  'des requêtes simultanées %s partagent un seul renouvellement',
+  async (_cas, minutes, total) => {
+    answer = backend();
+    later(minutes);
+    const success = { status: 'fulfilled', value: ok.body };
+    expect(await readThree()).toEqual([success, success, success]);
+    expect(renewals()).toEqual([renewal('renouvellement-1')]);
+    expect(calls).toHaveLength(total);
+  },
+);
+
+test('un refus arrivé après le renouvellement n’en demande pas un second', async () => {
+  const rules = backend();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  answer = async (call) => {
+    const reply = rules(call);
+    if (call.path === '/v1/admin/ai-usage') await held;
+    return reply;
+  };
+  const slow = session.callWithSession('/v1/admin/ai-usage');
+  await vi.waitFor(() => expect(calls).toHaveLength(1));
+  await session.callWithSession('/v1/admin/accounts');
+  release();
+  expect(await slow).toEqual(ok.body);
+  expect(renewals()).toHaveLength(1);
+});
+
+test('un renouvellement refusé arrête toutes les requêtes en attente', async () => {
+  answer = backend({ closed: true });
+  const refused = {
+    status: 'rejected',
+    reason: { status: 401, code: 'ADMIN_SESSION_REQUIRED' },
+  };
+  expect(await readThree()).toMatchObject([refused, refused, refused]);
+  expect(renewals()).toHaveLength(1);
+  expect(calls).toHaveLength(4);
+  expect(session.getAdmin()).toBeNull();
 });

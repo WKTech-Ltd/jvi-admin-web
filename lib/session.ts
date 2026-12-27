@@ -12,6 +12,7 @@ const RENEW_AFTER_MS = 14 * 60_000;
  */
 let session: Session | null = null;
 let tokensReceivedAt = 0;
+let renewal: Promise<void> | null = null;
 
 /** À appeler avec la réponse de `POST /v1/admin/auth/login/webauthn`. */
 export function openSession(opened: Session): void {
@@ -24,7 +25,7 @@ export function getAdmin(): Session['admin'] | null {
   return session?.admin ?? null;
 }
 
-async function renewTokens(current: Session): Promise<void> {
+async function requestTokens(current: Session): Promise<void> {
   try {
     const tokens = await callApi<Tokens>('/v1/admin/auth/refresh', {
       method: 'POST',
@@ -37,6 +38,17 @@ async function renewTokens(current: Session): Promise<void> {
     if (error instanceof ApiError && error.status === 401) session = null;
     throw error;
   }
+}
+
+/**
+ * Un jeton de renouvellement ne sert qu'une fois : le présenter deux fois ferme
+ * la session. Les requêtes simultanées attendent donc le même renouvellement.
+ */
+function renewTokens(current: Session): Promise<void> {
+  renewal ??= requestTokens(current).finally(() => {
+    renewal = null;
+  });
+  return renewal;
 }
 
 /**
@@ -56,6 +68,7 @@ export async function callWithSession<T = unknown>(
   if (session && Date.now() - tokensReceivedAt >= RENEW_AFTER_MS) {
     await renewTokens(session);
   }
+  const token = session?.accessToken;
   try {
     return await send();
   } catch (error) {
@@ -65,7 +78,8 @@ export async function callWithSession<T = unknown>(
     const refused =
       error instanceof ApiError && error.code === 'ADMIN_SESSION_REQUIRED';
     if (!refused || !session) throw error;
-    await renewTokens(session);
+    // Le jeton a pu être renouvelé pendant que ce refus arrivait.
+    if (session.accessToken === token) await renewTokens(session);
     return send();
   }
 }
