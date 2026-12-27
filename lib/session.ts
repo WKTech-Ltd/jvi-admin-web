@@ -1,5 +1,6 @@
 // Sur le serveur, cette mémoire serait commune à tous les visiteurs.
 import 'client-only';
+import { useSyncExternalStore } from 'react';
 import { ApiError, callApi, type ApiPath, type ApiRequest } from './api';
 import type { Session, Tokens } from './api-types';
 
@@ -20,10 +21,25 @@ interface OpenSession extends Session {
  * journal. Recharger la page déconnecte.
  */
 let session: OpenSession | null = null;
+/** Vrai si la dernière session a pris fin sans que l'admin le demande. */
+let ended = false;
+const listeners = new Set<() => void>();
+
+/** Seule façon de changer la session : les écrans affichés sont prévenus. */
+function change(next: OpenSession | null, hasEnded = false): void {
+  session = next;
+  ended = hasEnded;
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 /** À appeler avec la réponse de `POST /v1/admin/auth/login/webauthn`. */
 export function openSession(opened: Session): void {
-  session = { ...opened, tokensReceivedAt: Date.now(), renewal: null };
+  change({ ...opened, tokensReceivedAt: Date.now(), renewal: null });
 }
 
 /** Profil de l'admin connecté, ou `null` sans session. */
@@ -31,9 +47,18 @@ export function getAdmin(): Session['admin'] | null {
   return session?.admin ?? null;
 }
 
-/** Vide la mémoire, sauf si une autre session a été ouverte entre-temps. */
-function forget(closed: OpenSession): void {
-  if (session === closed) session = null;
+/** `getAdmin` pour un composant, qui se met à jour quand la session change. */
+export function useAdmin(): Session['admin'] | null {
+  return useSyncExternalStore(subscribe, getAdmin, () => null);
+}
+
+/** Vrai si l'écran de connexion doit expliquer la fin de la session. */
+export function useSessionEnded(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => ended,
+    () => false,
+  );
 }
 
 async function requestTokens(current: OpenSession): Promise<void> {
@@ -46,7 +71,8 @@ async function requestTokens(current: OpenSession): Promise<void> {
   } catch (error) {
     // Refusés, ces jetons ne valent plus rien. Sans réponse, on ne sait pas :
     // les garder laisse une chance à la prochaine requête.
-    if (error instanceof ApiError && error.status === 401) forget(current);
+    const refused = error instanceof ApiError && error.status === 401;
+    if (refused && session === current) change(null, true);
     throw error;
   }
 }
@@ -110,5 +136,6 @@ export async function logOut(): Promise<void> {
   } catch {
     // Rien à afficher ni à réessayer : les jetons vont disparaître.
   }
-  forget(current);
+  // Sauf si une autre session a été ouverte entre-temps.
+  if (!session || session === current) change(null);
 }

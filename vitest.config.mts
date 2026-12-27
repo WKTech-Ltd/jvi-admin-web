@@ -4,5 +4,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react()],
   resolve: { tsconfigPaths: true },
-  test: { environment: 'jsdom' },
+  test: {
+    environment: 'jsdom',
+    // Exigée dès l'import de `lib/api.ts`. Aucun serveur ne répond ici.
+    env: { NEXT_PUBLIC_API_URL: 'http://localhost:3000' },
+  },
 });

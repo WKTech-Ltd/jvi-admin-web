@@ -46,6 +46,7 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Publier la politique est immédiat et définitif** : l'écran doit l'annoncer et demander confirmation, avec `ConfirmModal` (`components/ui/confirm-modal.tsx`).
 - **Valeurs masquées** : une valeur `suppressed` concerne trop peu de personnes, une valeur `pending` n'est pas encore complète. L'afficher comme telle, jamais comme zéro, avec `MetricValue` (`components/metric-value.tsx`).
 - **États communs** : `LoadingState`, `EmptyState` et `ErrorState` (`components/ui/states.tsx`), les mêmes sur tous les écrans.
+- **Pages du panel** : toujours dans `app/(panel)/`. Sans session, `SessionGuard` les retire et envoie à `/connexion`. Il n'empêche pas de lire leur code : les données viennent de l'API, jamais du code de la page.
 - **Appels à l'API** : `callWithSession` (`lib/session.ts`) une fois l'admin connecté, il fournit et renouvelle le jeton ; `callApi` (`lib/api.ts`) pour la connexion et l'invitation. Jamais `fetch` directement. Les types des réponses sont dans `lib/api-types.ts`, recopiés du backend : les mettre à jour avec lui.
 - **Erreurs** : tout échec est une `ApiError`. Afficher son `message`, en français. Pour choisir quoi faire, se fier à `status` et à `code`, jamais aux textes de l'API (`details`).
 
@@ -83,6 +84,7 @@ D'après le guide [Project structure](https://nextjs.org/docs/app/getting-starte
 | Dossier | Contenu |
 |---|---|
 | `app/` | Routes : `page.tsx`, `layout.tsx`, `error.tsx`… |
+| `app/(panel)/` | Pages réservées aux admins connectés. Le nom n'apparaît pas dans l'adresse |
 | `app/<route>/_components/` | Composants utilisés par cette seule route |
 | `components/ui/` | Briques visuelles, sans rien de propre à JVI |
 | `components/` | Composants partagés qui connaissent l'API (rôles, métriques) |
