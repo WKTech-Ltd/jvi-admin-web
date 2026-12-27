@@ -46,7 +46,8 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Publier la politique est immédiat et définitif** : l'écran doit l'annoncer et demander confirmation, avec `ConfirmModal` (`components/ui/confirm-modal.tsx`).
 - **Valeurs masquées** : une valeur `suppressed` concerne trop peu de personnes, une valeur `pending` n'est pas encore complète. L'afficher comme telle, jamais comme zéro, avec `MetricValue` (`components/metric-value.tsx`).
 - **États communs** : `LoadingState`, `EmptyState` et `ErrorState` (`components/ui/states.tsx`), les mêmes sur tous les écrans.
-- **Erreurs** : se fier au champ `code` de la réponse quand il existe, jamais au texte de `message`.
+- **Appels à l'API** : toujours par `callApi` (`lib/api.ts`), jamais par `fetch` directement. Les types des réponses sont dans `lib/api-types.ts`, recopiés du backend : les mettre à jour avec lui.
+- **Erreurs** : tout échec est une `ApiError`. Afficher son `message`, en français. Pour choisir quoi faire, se fier à `status` et à `code`, jamais aux textes de l'API (`details`).
 
 ## Démarrage
 
@@ -55,6 +56,7 @@ Prérequis : Node.js 24.15 ou plus (version 24, voir `.nvmrc`) et [gitleaks](htt
 ```bash
 nvm use
 npm ci
+cp .env.example .env.local
 npm run dev -- -p 5173
 ```
 
@@ -62,7 +64,9 @@ L'interface répond sur <http://localhost:5173>. Le port 5173 évite un conflit 
 
 ### Se brancher sur le backend local
 
-Aucune variable d'environnement n'est encore lue par ce projet. Côté backend, dans `.env.development` :
+Ce projet lit une seule variable, `NEXT_PUBLIC_API_URL` : l'adresse de l'API, sans chemin (`http://localhost:3000` en local). Next.js la recopie dans le JavaScript au moment du build : la changer demande un nouveau build, et elle ne doit contenir aucun secret.
+
+Côté backend, dans `.env.development` :
 
 ```bash
 CORS_ORIGIN=http://localhost:5173
@@ -82,7 +86,7 @@ D'après le guide [Project structure](https://nextjs.org/docs/app/getting-starte
 | `app/<route>/_components/` | Composants utilisés par cette seule route |
 | `components/ui/` | Briques visuelles, sans rien de propre à JVI |
 | `components/` | Composants partagés qui connaissent l'API (rôles, métriques) |
-| `lib/` | Fonctions sans affichage : appels à l'API, session, formats (à créer au premier besoin) |
+| `lib/` | Fonctions sans affichage : appels à l'API, session, formats |
 | `__tests__/` | Tests unitaires |
 
 Fichiers en `kebab-case`, composants en `PascalCase`, exports nommés sauf pour les fichiers spéciaux de Next.js. `'use client'` se place au point d'entrée (l'écran), pas dans chaque composant.
