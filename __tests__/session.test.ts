@@ -237,15 +237,20 @@ test.each([
   },
 );
 
-test('un refus arrivé après le renouvellement n’en demande pas un second', async () => {
-  const rules = backend();
+/** Retient la réponse d'une route jusqu'à l'appel de la fonction renvoyée. */
+function hold(path: string, rules: (call: Call) => Reply) {
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   answer = async (call) => {
     const reply = rules(call);
-    if (call.path === '/v1/admin/ai-usage') await held;
+    if (call.path === path) await held;
     return reply;
   };
+  return () => release();
+}
+
+test('un refus arrivé après le renouvellement n’en demande pas un second', async () => {
+  const release = hold('/v1/admin/ai-usage', backend());
   const slow = session.callWithSession('/v1/admin/ai-usage');
   await vi.waitFor(() => expect(calls).toHaveLength(1));
   await session.callWithSession('/v1/admin/accounts');
@@ -264,4 +269,97 @@ test('un renouvellement refusé arrête toutes les requêtes en attente', async 
   expect(renewals()).toHaveLength(1);
   expect(calls).toHaveLength(4);
   expect(session.getAdmin()).toBeNull();
+});
+
+const logout = (token: string) => ({
+  path: '/v1/admin/auth/logout',
+  token: `Bearer ${token}`,
+  body: null,
+});
+
+test('la déconnexion prévient l’API, puis oublie les jetons et le profil', async () => {
+  replies = [{ status: 200, body: { loggedOut: true } }, expired];
+  await session.logOut();
+  expect(session.getAdmin()).toBeNull();
+  await expect(
+    session.callWithSession('/v1/admin/accounts'),
+  ).rejects.toMatchObject({ status: 401 });
+  expect(calls).toEqual([
+    logout('acces-1'),
+    { path: '/v1/admin/accounts', token: undefined, body: null },
+  ]);
+});
+
+test.each<[string, Reply]>([
+  ['hors ligne', 'coupe'],
+  ['avec un serveur en panne', { status: 500, body: {} }],
+])('la déconnexion vide la mémoire même %s', async (_cas, reply) => {
+  replies = [reply];
+  await session.logOut();
+  expect(session.getAdmin()).toBeNull();
+  expect(calls).toEqual([logout('acces-1')]);
+});
+
+test('avec un jeton expiré, la session est quand même fermée côté serveur', async () => {
+  answer = backend();
+  await session.logOut();
+  expect(calls).toEqual([
+    logout('acces-1'),
+    renewal('renouvellement-1'),
+    logout('acces-2'),
+  ]);
+  expect(session.getAdmin()).toBeNull();
+});
+
+test('se déconnecter sans session n’appelle pas l’API', async () => {
+  replies = [ok];
+  await session.logOut();
+  await session.logOut();
+  expect(calls).toHaveLength(1);
+});
+
+const other: Session = {
+  accessToken: 'acces-autre',
+  refreshToken: 'renouvellement-autre',
+  admin: { ...opened.admin, id: 'b2', name: 'Bio' },
+};
+
+test.each<[string, Reply]>([
+  ['accordé', renewed(2)],
+  ['refusé', expired],
+])(
+  'un renouvellement %s après la déconnexion ne change plus rien',
+  async (_cas, late) => {
+    const release = hold('/v1/admin/auth/refresh', ({ path }) => {
+      if (path === '/v1/admin/auth/refresh') return late;
+      return path === '/v1/admin/auth/logout' ? ok : expired;
+    });
+    const pending = session
+      .callWithSession('/v1/admin/accounts')
+      .catch((error: unknown) => error);
+    await vi.waitFor(() => expect(renewals()).toHaveLength(1));
+    await session.logOut();
+    expect(session.getAdmin()).toBeNull();
+    session.openSession(other);
+    release();
+    expect(await pending).toMatchObject({ status: 401 });
+    expect(session.getAdmin()).toEqual(other.admin);
+    expect(renewals()).toHaveLength(1);
+    expect(calls.map(({ token }) => token)).not.toContain('Bearer acces-autre');
+  },
+);
+
+test('une requête refusée après la déconnexion ne repart pas au nom du suivant', async () => {
+  const release = hold('/v1/admin/accounts', ({ path }) =>
+    path === '/v1/admin/auth/logout' ? ok : expired,
+  );
+  const pending = session
+    .callWithSession('/v1/admin/accounts')
+    .catch((error: unknown) => error);
+  await vi.waitFor(() => expect(calls).toHaveLength(1));
+  await session.logOut();
+  session.openSession(other);
+  release();
+  expect(await pending).toMatchObject({ status: 401 });
+  expect(calls).toEqual([read('acces-1'), logout('acces-1')]);
 });
