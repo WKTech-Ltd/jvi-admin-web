@@ -13,9 +13,10 @@ const TIMED_OUT =
 
 /**
  * L'API répond en anglais aux erreurs de validation, de débit et de serveur :
- * l'écran affiche donc ces textes. Un 401 ou un 403 a plusieurs causes que
- * l'API ne distingue pas, le message non plus. Ne pas conseiller de recharger
- * la page : les jetons ne vivent qu'en mémoire, la session serait perdue.
+ * l'écran affiche donc ces textes. Un 401 ou un 403 a plusieurs causes, que
+ * seul `code` distingue : le message les couvre toutes. Ne pas conseiller de
+ * recharger la page : les jetons ne vivent qu'en mémoire, la session serait
+ * perdue.
  */
 const MESSAGES: Partial<Record<number, string>> = {
   400: 'Une information envoyée est manquante ou incorrecte.',
@@ -68,25 +69,26 @@ function toApiError(status: number, body: unknown): ApiError {
   );
 }
 
+export type ApiPath = `/v1/${string}`;
+
+export interface ApiRequest {
+  method?: 'GET' | 'POST' | 'PATCH';
+  body?: object;
+  /** Jeton d'accès, envoyé dans un en-tête. Ne jamais le mettre dans l'adresse. */
+  token?: string;
+}
+
 /**
- * Seul point d'appel de l'API : `callApi<AccountsPage>('/v1/admin/accounts',
- * { token })`, avec les types de `api-types.ts`. Tout échec est une `ApiError`.
+ * Seul point d'appel de l'API, avec les types de `api-types.ts`. Tout échec est
+ * une `ApiError`. Une fois l'admin connecté, passer par `callWithSession`
+ * (`session.ts`), qui fournit le jeton.
  *
  * `T` décrit la réponse attendue, sans la vérifier à l'exécution. Un appel sans
  * réponse a pu aboutir côté serveur : ne pas le relancer automatiquement.
  */
 export async function callApi<T = unknown>(
-  path: `/v1/${string}`,
-  {
-    method = 'GET',
-    body,
-    token,
-  }: {
-    method?: 'GET' | 'POST' | 'PATCH';
-    body?: object;
-    /** Jeton d'accès, envoyé dans un en-tête. Ne jamais le mettre dans `path`. */
-    token?: string;
-  } = {},
+  path: ApiPath,
+  { method = 'GET', body, token }: ApiRequest = {},
 ): Promise<T> {
   const request: RequestInit = {
     method,
