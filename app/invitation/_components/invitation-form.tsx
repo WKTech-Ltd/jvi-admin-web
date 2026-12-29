@@ -5,23 +5,29 @@ import { AuthPage } from '@/components/auth-page';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { PASSKEY_UNSUPPORTED, usePasskeySupported } from '@/lib/passkey';
 import { CodeStep, type Invitation } from './code-step';
+import { PasswordStep } from './password-step';
 
-interface Progress {
-  invitation?: Invitation;
-}
+type Progress =
+  | { step: 'code'; email?: string; notice?: string }
+  | { step: 'password' | 'passkey'; invitation: Invitation };
 
-const TITLE = 'Activez votre compte';
+const TITLES: Record<Progress['step'], string> = {
+  code: 'Activez votre compte',
+  password: 'Choisissez votre mot de passe',
+  passkey: 'Créez votre passkey',
+};
 
+/** Trois étapes : le code reçu par courriel, le mot de passe, la passkey. */
 export function InvitationForm() {
   const supported = usePasskeySupported();
-  const [{ invitation }, setProgress] = useState<Progress>({});
+  const [progress, setProgress] = useState<Progress>({ step: 'code' });
 
   // Next.js garde les pages quittées : le code ne doit pas y rester.
-  useLayoutEffect(() => () => setProgress({}), []);
+  useLayoutEffect(() => () => setProgress({ step: 'code' }), []);
 
   return (
     <AuthPage
-      title={TITLE}
+      title={TITLES[progress.step]}
       tagline="Première connexion à votre compte admin"
       link={{
         question: 'Votre compte est déjà activé ?',
@@ -29,13 +35,46 @@ export function InvitationForm() {
         href: '/connexion',
       }}
     >
-      {!supported ? (
-        <ErrorMessage>{PASSKEY_UNSUPPORTED}</ErrorMessage>
-      ) : invitation ? (
-        <p>Code accepté.</p>
+      {supported ? (
+        <Step progress={progress} onProgress={setProgress} />
       ) : (
-        <CodeStep onAccepted={(invitation) => setProgress({ invitation })} />
+        <ErrorMessage>{PASSKEY_UNSUPPORTED}</ErrorMessage>
       )}
     </AuthPage>
   );
+}
+
+function Step({
+  progress,
+  onProgress,
+}: {
+  progress: Progress;
+  onProgress: (next: Progress) => void;
+}) {
+  if (progress.step === 'code') {
+    return (
+      <CodeStep
+        email={progress.email}
+        notice={progress.notice}
+        onAccepted={(invitation) =>
+          onProgress({ step: 'password', invitation })
+        }
+      />
+    );
+  }
+
+  const { invitation } = progress;
+  const restart = (notice: string) =>
+    onProgress({ step: 'code', email: invitation.email, notice });
+
+  if (progress.step === 'password') {
+    return (
+      <PasswordStep
+        invitation={invitation}
+        onChosen={() => onProgress({ step: 'passkey', invitation })}
+        onRestart={restart}
+      />
+    );
+  }
+  return <p>Mot de passe enregistré.</p>;
 }
