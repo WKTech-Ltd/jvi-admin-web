@@ -6,14 +6,21 @@ import { PasswordField } from '@/components/ui/field';
 import { ApiError, callApi } from '@/lib/api';
 import { describeFailure } from '@/lib/passkey';
 import { useClearedForm } from '@/lib/use-cleared-form';
-import { CODE_REFUSED, type Invitation } from './code-step';
+import type { Invitation } from './code-step';
+
+/**
+ * Le tout premier admin, créé sans invitation, a déjà son mot de passe : l'API
+ * refuse alors d'en enregistrer un, comme pour un code expiré.
+ */
+const PASSWORD_REFUSED =
+  "Mot de passe non enregistré : le code a expiré, ou ce compte a déjà un mot de passe. S'il en a un, validez à nouveau le code, puis passez l'étape du mot de passe.";
 
 /**
  * L'API active un compte dès sa passkey créée, même si aucun mot de passe n'a
  * été choisi, et ne le signale pas : seul l'admin peut l'éviter.
  */
 const SKIP_WARNING =
-  'Passez cette étape seulement si vous avez déjà enregistré votre mot de passe sur cette page. Sinon, votre compte serait bloqué pour toujours. En cas de doute, annulez et choisissez-en un nouveau : il remplacera le précédent.';
+  'Passez cette étape seulement si vous avez déjà enregistré votre mot de passe sur cette page, ou si vous êtes le tout premier administrateur. Sinon, votre compte serait bloqué pour toujours. En cas de doute, annulez et choisissez-en un nouveau : il remplacera le précédent.';
 
 export function PasswordStep({
   invitation,
@@ -43,7 +50,7 @@ export function PasswordStep({
         onChosen();
         return null;
       } catch (error) {
-        const message = describeFailure(error, CODE_REFUSED);
+        const message = describeFailure(error, PASSWORD_REFUSED);
         if (error instanceof ApiError && error.status === 401) {
           onRestart(message);
         }
