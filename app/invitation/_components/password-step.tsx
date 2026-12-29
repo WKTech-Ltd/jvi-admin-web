@@ -15,12 +15,8 @@ import type { Invitation } from './code-step';
 const PASSWORD_REFUSED =
   "Mot de passe non enregistré : le code a expiré, ou ce compte a déjà un mot de passe. S'il en a un, validez à nouveau le code, puis passez l'étape du mot de passe.";
 
-/**
- * L'API active un compte dès sa passkey créée, même si aucun mot de passe n'a
- * été choisi, et ne le signale pas : seul l'admin peut l'éviter.
- */
 const SKIP_WARNING =
-  'Passez cette étape seulement si vous avez déjà enregistré votre mot de passe sur cette page, ou si vous êtes le tout premier administrateur. Sinon, votre compte serait bloqué pour toujours. En cas de doute, annulez et choisissez-en un nouveau : il remplacera le précédent.';
+  'Ce compte a déjà un mot de passe. Passez cette étape seulement si vous vous en souvenez : une fois la passkey créée, un mot de passe oublié ne peut pas être réinitialisé. En cas de doute, annulez et choisissez-en un nouveau : il remplacera le précédent.';
 
 export function PasswordStep({
   invitation,
@@ -113,18 +109,20 @@ export function PasswordStep({
         <Button type="submit" size="xl" pending={pending}>
           Continuer
         </Button>
-        <Button
-          variant="ghost"
-          disabled={pending}
-          onClick={() => setSkipping(true)}
-        >
-          J&apos;ai déjà choisi mon mot de passe
-        </Button>
+        {invitation.hasPassword && (
+          <Button
+            variant="ghost"
+            disabled={pending}
+            onClick={() => setSkipping(true)}
+          >
+            J&apos;ai déjà choisi mon mot de passe
+          </Button>
+        )}
       </form>
       {skipping && (
         <ConfirmModal
           variant="danger"
-          title="Avez-vous déjà un mot de passe ?"
+          title="Vous souvenez-vous de votre mot de passe ?"
           description={SKIP_WARNING}
           confirmLabel="Passer cette étape"
           onConfirm={onChosen}
