@@ -14,7 +14,7 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: 'Griomino Admin',
+  title: { default: 'Griomino Admin', template: '%s · Griomino Admin' },
   description: "Interface d'administration de Griomino",
 };
 

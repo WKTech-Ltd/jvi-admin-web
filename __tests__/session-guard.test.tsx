@@ -51,6 +51,8 @@ const endSession = () =>
   act(() => callWithSession('/v1/admin/accounts').catch(() => {}));
 
 beforeEach(() => {
+  // jsdom n'a pas de passkeys : sans elles, la connexion n'est pas proposée.
+  vi.stubGlobal('PublicKeyCredential', class {});
   vi.stubGlobal('fetch', () =>
     Promise.resolve(
       new Response('{"code":"ADMIN_SESSION_REQUIRED"}', { status: 401 }),
