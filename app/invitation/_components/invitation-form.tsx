@@ -5,16 +5,19 @@ import { AuthPage } from '@/components/auth-page';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { PASSKEY_UNSUPPORTED, usePasskeySupported } from '@/lib/passkey';
 import { CodeStep, type Invitation } from './code-step';
+import { PasskeyStep } from './passkey-step';
 import { PasswordStep } from './password-step';
 
 type Progress =
   | { step: 'code'; email?: string; notice?: string }
-  | { step: 'password' | 'passkey'; invitation: Invitation };
+  | { step: 'password' | 'passkey'; invitation: Invitation }
+  | { step: 'done' };
 
 const TITLES: Record<Progress['step'], string> = {
   code: 'Activez votre compte',
   password: 'Choisissez votre mot de passe',
   passkey: 'Créez votre passkey',
+  done: 'Votre compte est activé',
 };
 
 /** Trois étapes : le code reçu par courriel, le mot de passe, la passkey. */
@@ -63,6 +66,10 @@ function Step({
     );
   }
 
+  if (progress.step === 'done') {
+    return <p>Connectez-vous avec votre mot de passe et votre passkey.</p>;
+  }
+
   const { invitation } = progress;
   const restart = (notice: string) =>
     onProgress({ step: 'code', email: invitation.email, notice });
@@ -76,5 +83,11 @@ function Step({
       />
     );
   }
-  return <p>Mot de passe enregistré.</p>;
+  return (
+    <PasskeyStep
+      invitation={invitation}
+      onCreated={() => onProgress({ step: 'done' })}
+      onRestart={restart}
+    />
+  );
 }
