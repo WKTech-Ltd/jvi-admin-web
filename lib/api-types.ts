@@ -1,3 +1,8 @@
+import type {
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+} from '@simplewebauthn/browser';
+
 /**
  * Réponses de l'API d'administration, recopiées du backend (branche `develop`).
  * Rien ne les vérifie à l'exécution : les mettre à jour quand l'API change.

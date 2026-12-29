@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useState } from 'react';
 import { useSessionEnded } from '@/lib/session';
+import { PasskeyStep } from './passkey-step';
 import { PasswordStep, type StartedLogin } from './password-step';
 
 const SESSION_ENDED =
@@ -15,7 +16,9 @@ export function LoginForm() {
   // Next.js garde les pages quittées : au retour, tout reprend à l'étape 1.
   useLayoutEffect(() => () => setLogin(null), []);
 
-  if (login) return <p>Mot de passe accepté.</p>;
+  if (login) {
+    return <PasskeyStep login={login} onRestart={() => setLogin(null)} />;
+  }
   return (
     <PasswordStep
       notice={sessionEnded ? SESSION_ENDED : undefined}
