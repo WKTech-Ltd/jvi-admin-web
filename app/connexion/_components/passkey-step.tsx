@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { callApi } from '@/lib/api';
 import type { Session } from '@/lib/api-types';
+import { HOME_PATHS } from '@/lib/home-paths';
 import { openSession } from '@/lib/session';
 import type { StartedLogin } from './password-step';
 
@@ -34,7 +35,7 @@ export function PasskeyStep({
         },
       });
       openSession(session);
-      router.replace('/');
+      router.replace(HOME_PATHS[session.admin.role]);
       return null;
     } catch (error) {
       return (error as Error).message;
