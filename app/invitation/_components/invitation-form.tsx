@@ -5,6 +5,7 @@ import { AuthPage } from '@/components/auth-page';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { PASSKEY_UNSUPPORTED, usePasskeySupported } from '@/lib/passkey';
 import { CodeStep, type Invitation } from './code-step';
+import { DoneStep } from './done-step';
 import { PasskeyStep } from './passkey-step';
 import { PasswordStep } from './password-step';
 
@@ -20,6 +21,12 @@ const TITLES: Record<Progress['step'], string> = {
   done: 'Votre compte est activé',
 };
 
+const LOGIN_LINK = {
+  question: 'Votre compte est déjà activé ?',
+  label: 'Se connecter',
+  href: '/connexion',
+};
+
 /** Trois étapes : le code reçu par courriel, le mot de passe, la passkey. */
 export function InvitationForm() {
   const supported = usePasskeySupported();
@@ -32,11 +39,7 @@ export function InvitationForm() {
     <AuthPage
       title={TITLES[progress.step]}
       tagline="Première connexion à votre compte admin"
-      link={{
-        question: 'Votre compte est déjà activé ?',
-        label: 'Se connecter',
-        href: '/connexion',
-      }}
+      link={progress.step === 'done' ? undefined : LOGIN_LINK}
     >
       {supported ? (
         <Step progress={progress} onProgress={setProgress} />
@@ -66,9 +69,7 @@ function Step({
     );
   }
 
-  if (progress.step === 'done') {
-    return <p>Connectez-vous avec votre mot de passe et votre passkey.</p>;
-  }
+  if (progress.step === 'done') return <DoneStep />;
 
   const { invitation } = progress;
   const restart = (notice: string) =>

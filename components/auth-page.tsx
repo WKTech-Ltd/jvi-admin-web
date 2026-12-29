@@ -12,7 +12,7 @@ export function AuthPage({
   title: string;
   /** Phrase sous le titre, suivie du nom de l'application. */
   tagline: string;
-  link: { question: string; label: string; href: string };
+  link?: { question: string; label: string; href: string };
   children: ReactNode;
 }) {
   return (
@@ -26,12 +26,14 @@ export function AuthPage({
             </p>
           </header>
           {children}
-          <p className="text-center font-display">
-            {link.question}{' '}
-            <Link href={link.href} className="font-bold underline">
-              {link.label}
-            </Link>
-          </p>
+          {link && (
+            <p className="text-center font-display">
+              {link.question}{' '}
+              <Link href={link.href} className="font-bold underline">
+                {link.label}
+              </Link>
+            </p>
+          )}
         </div>
       </main>
       <AuthCover />
