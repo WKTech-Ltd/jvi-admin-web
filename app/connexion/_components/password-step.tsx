@@ -1,10 +1,11 @@
-import { useActionState, useLayoutEffect, useRef } from 'react';
+import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { PasswordField, TextField } from '@/components/ui/field';
 import { callApi } from '@/lib/api';
 import type { PasskeyRequest } from '@/lib/api-types';
 import { describeFailure } from '@/lib/passkey';
+import { useClearedForm } from '@/lib/use-cleared-form';
 
 /** Le même pour toutes les causes : ne pas révéler quels comptes existent. */
 const REFUSED =
@@ -32,13 +33,14 @@ export function PasswordStep({
   notice?: string;
   onAccepted: (login: StartedLogin) => void;
 }) {
+  const form = useClearedForm();
   const [state, submit, pending] = useActionState(
-    async (_previous: State, form: FormData): Promise<State> => {
-      const email = String(form.get('email'));
+    async (_previous: State, fields: FormData): Promise<State> => {
+      const email = String(fields.get('email'));
       try {
         const request = await callApi<PasskeyRequest>(
           '/v1/admin/auth/login/password',
-          { method: 'POST', body: { email, password: form.get('password') } },
+          { method: 'POST', body: { email, password: fields.get('password') } },
         );
         onAccepted({ ...request, email });
         return {};
@@ -49,13 +51,6 @@ export function PasswordStep({
     {},
   );
   const message = state.error ?? notice;
-
-  // Next.js garde les pages quittées, avec ce qui était saisi.
-  const form = useRef<HTMLFormElement>(null);
-  useLayoutEffect(() => {
-    const fields = form.current;
-    return () => fields?.reset();
-  }, []);
 
   return (
     <form ref={form} action={submit} className="flex flex-col gap-6">

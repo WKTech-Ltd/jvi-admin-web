@@ -29,11 +29,15 @@ export function usePasskeySupported(): boolean {
  * navigateur, dont les textes sont en anglais. `refused` doit rester neutre :
  * l'API ne dit pas ce qu'elle a refusé.
  */
-export function describeFailure(error: unknown, refused: string): string {
+export function describeFailure(
+  error: unknown,
+  refused: string,
+  notConfirmed = NOT_CONFIRMED,
+): string {
   if (error instanceof ApiError) {
     if (error.status === 401) return refused;
     if (error.status === 429) return TOO_MANY_ATTEMPTS;
     return error.message;
   }
-  return (error as Error).name === 'NotAllowedError' ? NOT_CONFIRMED : FAILED;
+  return (error as Error).name === 'NotAllowedError' ? notConfirmed : FAILED;
 }
