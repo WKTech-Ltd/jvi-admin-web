@@ -1,4 +1,4 @@
-import { useActionState } from 'react';
+import { useActionState, useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { PasswordField, TextField } from '@/components/ui/field';
@@ -50,8 +50,15 @@ export function PasswordStep({
   );
   const message = state.error ?? notice;
 
+  // Next.js garde les pages quittées, avec ce qui était saisi.
+  const form = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    const fields = form.current;
+    return () => fields?.reset();
+  }, []);
+
   return (
-    <form action={submit} className="flex flex-col gap-6">
+    <form ref={form} action={submit} className="flex flex-col gap-6">
       {message && <ErrorMessage>{message}</ErrorMessage>}
       <TextField
         variant="auth"

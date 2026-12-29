@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { LoginForm } from './_components/login-form';
 
 export const metadata: Metadata = { title: 'Connexion' };
@@ -14,6 +15,12 @@ export default function LoginPage() {
         </p>
       </header>
       <LoginForm />
+      <p className="text-center font-display">
+        Vous avez reçu une invitation ?{' '}
+        <Link href="/invitation" className="font-bold underline">
+          Activer mon compte
+        </Link>
+      </p>
     </main>
   );
 }

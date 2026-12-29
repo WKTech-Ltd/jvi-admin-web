@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { UnderConstruction } from '../_components/under-construction';
+import { UnderConstruction } from '@/components/under-construction';
 
 export const metadata: Metadata = { title: 'Santé du service' };
 
