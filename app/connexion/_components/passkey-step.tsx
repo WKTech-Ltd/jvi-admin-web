@@ -3,11 +3,15 @@ import { useRouter } from 'next/navigation';
 import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
-import { callApi } from '@/lib/api';
+import { ApiError, callApi } from '@/lib/api';
 import type { Session } from '@/lib/api-types';
 import { HOME_PATHS } from '@/lib/home-paths';
+import { describeFailure } from '@/lib/passkey';
 import { openSession } from '@/lib/session';
 import type { StartedLogin } from './password-step';
+
+const REFUSED =
+  'La vérification de la passkey a été refusée ou a trop attendu. Recommencez avec votre mot de passe.';
 
 /**
  * La fenêtre de la passkey s'ouvre sur un clic, jamais seule : Safari peut
@@ -18,7 +22,8 @@ export function PasskeyStep({
   onRestart,
 }: {
   login: StartedLogin;
-  onRestart: () => void;
+  /** Retour au mot de passe, avec la raison s'il est imposé. */
+  onRestart: (notice?: string) => void;
 }) {
   const router = useRouter();
   const [error, confirm, pending] = useActionState(async () => {
@@ -38,7 +43,10 @@ export function PasskeyStep({
       router.replace(HOME_PATHS[session.admin.role]);
       return null;
     } catch (error) {
-      return (error as Error).message;
+      const message = describeFailure(error, REFUSED);
+      // Une demande ne sert qu'une fois : si l'API a répondu, elle est perdue.
+      if (error instanceof ApiError && error.status) onRestart(message);
+      return message;
     }
   }, null);
 
@@ -58,7 +66,7 @@ export function PasskeyStep({
       >
         Utiliser ma passkey
       </Button>
-      <Button variant="ghost" disabled={pending} onClick={onRestart}>
+      <Button variant="ghost" disabled={pending} onClick={() => onRestart()}>
         Utiliser un autre compte
       </Button>
     </form>

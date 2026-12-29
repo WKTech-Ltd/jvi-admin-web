@@ -2,8 +2,13 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { PasswordField, TextField } from '@/components/ui/field';
-import { callApi, type ApiError } from '@/lib/api';
+import { callApi } from '@/lib/api';
 import type { PasskeyRequest } from '@/lib/api-types';
+import { describeFailure } from '@/lib/passkey';
+
+/** Le même pour toutes les causes : ne pas révéler quels comptes existent. */
+const REFUSED =
+  'Connexion refusée. Vérifiez votre adresse et votre mot de passe.';
 
 /** Mot de passe accepté : il reste à confirmer avec la passkey. */
 export interface StartedLogin extends PasskeyRequest {
@@ -38,7 +43,7 @@ export function PasswordStep({
         onAccepted({ ...request, email });
         return {};
       } catch (error) {
-        return { email, error: (error as ApiError).message };
+        return { email, error: describeFailure(error, REFUSED) };
       }
     },
     {},
