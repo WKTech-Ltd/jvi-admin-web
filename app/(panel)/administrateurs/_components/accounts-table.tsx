@@ -16,7 +16,6 @@ const COLUMNS = [
   'Administrateur',
   'Rôle',
   'Statut',
-  'Passkey',
   'Dernière connexion',
   'Actions',
 ];
@@ -33,7 +32,8 @@ export function AccountsTable({
     <Table caption="Administrateurs" hideCaption columns={COLUMNS}>
       {accounts.map((account) => (
         <tr key={account.id}>
-          <td>
+          {/* Une longue adresse passe à la ligne : les actions restent visibles. */}
+          <td className="min-w-44 wrap-anywhere">
             {account.name}
             {account.id === admin?.id && ' (vous)'}
             <span className="block text-help text-muted">{account.email}</span>
@@ -45,9 +45,11 @@ export function AccountsTable({
             <Badge tone={STATUSES[account.status].tone}>
               {STATUSES[account.status].label}
             </Badge>
+            <span className="block text-help text-muted">
+              {account.mfaEnabled ? 'Passkey enregistrée' : 'Sans passkey'}
+            </span>
           </td>
-          <td>{account.mfaEnabled ? 'Enregistrée' : 'Aucune'}</td>
-          <td className="whitespace-nowrap">
+          <td>
             {account.lastLoginAt
               ? formatDateTime(account.lastLoginAt)
               : 'Jamais'}

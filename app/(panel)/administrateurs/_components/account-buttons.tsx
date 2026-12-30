@@ -25,7 +25,7 @@ export function AccountButtons({
         <Button
           size="sm"
           disabled={disabled}
-          aria-label={`Modifier le rôle de ${name}`}
+          aria-label={`Modifier : ${name}`}
           onClick={() => onAction('role')}
         >
           <SquarePen />
@@ -37,33 +37,35 @@ export function AccountButtons({
           variant="secondary"
           size="sm"
           disabled={disabled}
-          aria-label={`Renvoyer l'invitation de ${name}`}
+          aria-label={`Renvoyer l'invitation : ${name}`}
           onClick={() => onAction('resend')}
         >
           Renvoyer l&apos;invitation
         </Button>
       )}
-      {!suspended && (
+      {/* Un seul emplacement : après l'action, le focus reste sur le bouton. */}
+      {suspended ? (
+        !neverActivated && (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={disabled}
+            aria-label={`Réactiver : ${name}`}
+            onClick={() => onAction('reactivate')}
+          >
+            Réactiver
+          </Button>
+        )
+      ) : (
         <Button
           variant="danger"
           size="sm"
           disabled={disabled}
-          aria-label={`Suspendre ${name}`}
+          aria-label={`Suspendre : ${name}`}
           onClick={() => onAction('suspend')}
         >
           <UserX />
           Suspendre
-        </Button>
-      )}
-      {suspended && !neverActivated && (
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={disabled}
-          aria-label={`Réactiver ${name}`}
-          onClick={() => onAction('reactivate')}
-        >
-          Réactiver
         </Button>
       )}
     </div>

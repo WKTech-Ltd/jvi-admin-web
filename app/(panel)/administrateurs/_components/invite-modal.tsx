@@ -130,6 +130,9 @@ export function InviteModal({ onClose, onSettled }: ActionModalProps) {
           onChange={(event) => setEmail(event.target.value)}
           maxLength={254}
           required
+          // Au retour de la relecture. À l'ouverture, `showModal` choisit le
+          // premier champ.
+          autoFocus
         />
       </form>
     </Modal>

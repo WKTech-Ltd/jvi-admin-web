@@ -93,8 +93,11 @@ const page = () =>
     </SessionGuard>,
   );
 
-// jsdom ne fournit ni showModal ni close.
+const scrollIntoView = vi.fn();
+
+// jsdom ne fournit ni showModal, ni close, ni scrollIntoView.
 beforeAll(() => {
+  Element.prototype.scrollIntoView = scrollIntoView;
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
@@ -143,6 +146,7 @@ afterEach(async () => {
   await logOut();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  scrollIntoView.mockClear();
 });
 
 test('la liste dit qui a accès, avec quel rôle et depuis quand', async () => {
@@ -150,18 +154,16 @@ test('la liste dit qui a accès, avec quel rôle et depuis quand', async () => {
   const cells = async (name: string) =>
     within(await row(name))
       .getAllByRole('cell')
-      .slice(1, 5)
+      .slice(1, 4)
       .map((cell) => cell.textContent);
   expect(await cells('Awa')).toEqual([
     'Opérations',
-    'Actif',
-    'Enregistrée',
+    'ActifPasskey enregistrée',
     expect.stringMatching(/^29 déc\. 2026/),
   ]);
   expect(await cells('Codjo')).toEqual([
     'Opérations',
-    'Invitation envoyée',
-    'Aucune',
+    'Invitation envoyéeSans passkey',
     'Jamais',
   ]);
 });
@@ -252,6 +254,7 @@ test('une adresse déjà prise s’explique et se corrige sans tout ressaisir', 
   expect(await alertText()).toBe('Un compte admin utilise déjà cette adresse.');
   clickIn('Corriger');
   expect(field('Adresse e-mail').value).toBe('awa.diallo@exemple.fr');
+  expect(document.activeElement).toBe(field('Adresse e-mail'));
   expect(field('Choisir un rôle').value).toBe('privacy');
   expect(screen.queryByRole('alert')).toBeNull();
 });
@@ -264,6 +267,7 @@ test('un courriel non parti mène à « Renvoyer », pas à un second envoi', as
   accounts = [account('Nouvelle', NEVER_OPENED), ...accounts];
   clickIn('Envoyer');
   expect(await alertText()).toMatch(/utilisez « Renvoyer l'invitation »/);
+  await waitFor(() => expect(scrollIntoView).toHaveBeenCalledOnce());
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(await buttons('Nouvelle')).toContain("Renvoyer l'invitation");
 });
@@ -271,7 +275,7 @@ test('un courriel non parti mène à « Renvoyer », pas à un second envoi', as
 test('renvoyer une invitation ; si le courriel échoue, on peut réessayer', async () => {
   replies = [{ status: 503 }, invited];
   page();
-  await click("Renvoyer l'invitation de Codjo");
+  await click("Renvoyer l'invitation : Codjo");
   expect(dialog().textContent).toContain('Codjo@exemple.fr');
   clickIn('Renvoyer');
   expect(await alertText()).toMatch(/^Le courriel n'est pas parti/);
@@ -286,7 +290,7 @@ test('renvoyer une invitation ; si le courriel échoue, on peut réessayer', asy
 test('changer un rôle envoie le nouveau, et met la liste à jour', async () => {
   replies = [updated];
   page();
-  await click('Modifier le rôle de Awa');
+  await click('Modifier : Awa');
   const submit = within(dialog()).getByRole<HTMLButtonElement>('button', {
     name: 'Modifier',
   });
@@ -306,8 +310,8 @@ test('changer un rôle envoie le nouveau, et met la liste à jour', async () => 
 });
 
 test.each([
-  ['Suspendre Awa', 'Suspendre', 'Awa', 'suspended', 'est suspendu.'],
-  ['Réactiver Dossi', 'Réactiver', 'Dossi', 'active', 'est réactivé.'],
+  ['Suspendre : Awa', 'Suspendre', 'Awa', 'suspended', 'est suspendu.'],
+  ['Réactiver : Dossi', 'Réactiver', 'Dossi', 'active', 'est réactivé.'],
 ])('%s demande confirmation', async (open, confirm, id, next, done) => {
   replies = [updated];
   page();
@@ -324,7 +328,7 @@ test.each([
 test('une demande à approuver n’est jamais annoncée comme faite', async () => {
   replies = [toApprove];
   page();
-  await click('Suspendre Bio');
+  await click('Suspendre : Bio');
   expect(dialog().textContent).toContain("devra d'abord approuver");
   clickIn('Suspendre');
   await waitFor(() => expect(status()).toMatch(/^Demande enregistrée/));
@@ -334,7 +338,7 @@ test('une demande à approuver n’est jamais annoncée comme faite', async () =
 
 test('promouvoir au rôle qui gère les accès prévient d’un accord possible', async () => {
   page();
-  await click('Modifier le rôle de Awa');
+  await click('Modifier : Awa');
   expect(dialog().textContent).not.toContain('son accord');
   type('Choisir un rôle', 'access_manager');
   expect(dialog().textContent).toContain('son accord sera demandé');
@@ -343,7 +347,7 @@ test('promouvoir au rôle qui gère les accès prévient d’un accord possible'
 test('un rôle insuffisant est refusé une fois, sans redemander la passkey', async () => {
   replies = [{ status: 403 }];
   page();
-  await click('Suspendre Awa');
+  await click('Suspendre : Awa');
   clickIn('Suspendre');
   expect(await alertText()).toBe('Vos droits ne permettent pas cette action.');
   expect(actions).toHaveLength(1);
@@ -353,7 +357,7 @@ test('un rôle insuffisant est refusé une fois, sans redemander la passkey', as
 test('un compte modifié entre-temps relit la liste derrière la modale', async () => {
   replies = [{ status: 409 }];
   page();
-  await click('Suspendre Awa');
+  await click('Suspendre : Awa');
   accounts = [account('Awa', { status: 'suspended' })];
   clickIn('Suspendre');
   expect(await alertText()).toMatch(/^Ce compte a changé entre-temps/);
@@ -363,9 +367,9 @@ test('un compte modifié entre-temps relit la liste derrière la modale', async 
 });
 
 test.each([
-  ['Suspendre Awa', 'Suspendre', 'suspendre le compte « Awa »'],
-  ['Réactiver Dossi', 'Réactiver', 'réactiver le compte « Dossi »'],
-  ["Renvoyer l'invitation de Codjo", 'Renvoyer', "renvoyer l'invitation"],
+  ['Suspendre : Awa', 'Suspendre', 'suspendre le compte « Awa »'],
+  ['Réactiver : Dossi', 'Réactiver', 'réactiver le compte « Dossi »'],
+  ["Renvoyer l'invitation : Codjo", 'Renvoyer', "renvoyer l'invitation"],
 ])('%s attend une identité confirmée', async (open, confirm, purpose) => {
   page();
   await click(open);
@@ -394,13 +398,13 @@ test('au retour sur la page, ni modale ni ancien message', async () => {
     rerender(route('hidden'));
     rerender(route('visible'));
   };
-  await click('Suspendre Awa');
+  await click('Suspendre : Awa');
   clickIn('Suspendre');
   await waitFor(() => expect(status()).toContain('est suspendu'));
   leaveAndReturn();
   expect(status()).toBe('');
 
-  await click('Suspendre Awa');
+  await click('Suspendre : Awa');
   leaveAndReturn();
   expect(screen.queryByRole('dialog')).toBeNull();
 });

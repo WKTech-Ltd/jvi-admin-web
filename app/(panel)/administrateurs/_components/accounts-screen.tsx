@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { Pagination } from '@/components/ui/pagination';
@@ -30,6 +30,12 @@ export function AccountsScreen() {
   );
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+
+  // L'action a pu partir du bas de la page, où le message ne se voit pas.
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [notice]);
 
   // Next.js garde les pages quittées : au retour, seule la liste reste.
   useLayoutEffect(
@@ -61,14 +67,20 @@ export function AccountsScreen() {
   return (
     <div className="flex flex-col gap-6 p-6">
       <h1 className="text-section">Liste des administrateurs</h1>
-      <div role="status" className="empty:-mb-6">
-        {notice && notice.kind !== 'failed' && (
-          <StatusMessage tone={notice.kind === 'done' ? 'success' : 'waiting'}>
-            {notice.text}
-          </StatusMessage>
+      <div ref={noticeRef} className={`scroll-m-6 ${notice ? '' : '-mb-6'}`}>
+        <div role="status">
+          {notice && notice.kind !== 'failed' && (
+            <StatusMessage
+              tone={notice.kind === 'done' ? 'success' : 'waiting'}
+            >
+              {notice.text}
+            </StatusMessage>
+          )}
+        </div>
+        {notice?.kind === 'failed' && (
+          <ErrorMessage>{notice.text}</ErrorMessage>
         )}
       </div>
-      {notice?.kind === 'failed' && <ErrorMessage>{notice.text}</ErrorMessage>}
       {data ? (
         <div aria-busy={loading} className="flex flex-col gap-4">
           <AccountsTable
