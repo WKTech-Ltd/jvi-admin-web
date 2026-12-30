@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge';
 import { Table } from '@/components/ui/table';
 import type { AuditEvent } from '@/lib/api-types';
 import { formatDateTime, formatMonth } from '@/lib/format-date';
@@ -24,6 +25,17 @@ function Change({ outcome, previousValue, newValue }: AuditEvent) {
   );
 }
 
+/** En rouge si l'action n'a pas eu lieu, pour la repérer dans la liste. */
+function Outcome({ action, outcome }: AuditEvent) {
+  if (outcome === 'success') return 'Réussie';
+  return (
+    <Badge tone="danger">
+      {/* Le seul échec qui ne soit pas un refus : une panne de courriel. */}
+      {action === 'account.invite.email' ? 'Échouée' : 'Refusée'}
+    </Badge>
+  );
+}
+
 /** Un tableau par mois. Les largeurs fixes les alignent entre eux. */
 export function AuditTable({ events }: { events: AuditEvent[] }) {
   const months = Map.groupBy(events, ({ createdAt }) => formatMonth(createdAt));
@@ -40,7 +52,7 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
           </td>
           <td className="w-1/5 wrap-anywhere">{targetLabel(event)}</td>
           <td className="w-3/20">
-            {event.outcome === 'success' ? 'Réussie' : 'Refusée'}
+            <Outcome {...event} />
           </td>
           <td className="w-3/20">{formatDateTime(event.createdAt)}</td>
         </tr>
