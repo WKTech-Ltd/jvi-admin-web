@@ -27,6 +27,7 @@ export function PublishScreen() {
   const history = useApi<ConsentPolicyHistory>(PATH);
   const [draft, setDraft] = useState(NO_DRAFT);
   const [reviewing, setReviewing] = useState(false);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   /** Numéro de la version que l'admin vient de publier. */
   const [published, setPublished] = useState<string>();
@@ -45,6 +46,7 @@ export function PublishScreen() {
   async function publish() {
     const { version, fr, en } = draft;
     setError(undefined);
+    setPending(true);
     try {
       await runSensitive(`publier la version ${version}`, () =>
         callWithSession<ConsentPolicy>(PATH, {
@@ -61,6 +63,8 @@ export function PublishScreen() {
       if (status === 409) setDraft((draft) => ({ ...draft, version: '' }));
       // Sans réponse, la version a pu paraître : la liste le dira.
       if (code !== 'IDENTITY_NOT_CONFIRMED') history.reload();
+    } finally {
+      setPending(false);
     }
   }
 
@@ -86,6 +90,7 @@ export function PublishScreen() {
               current={current}
               next={next}
               draft={draft}
+              pending={pending}
               error={error}
               onBack={() => {
                 setError(undefined);

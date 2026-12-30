@@ -10,6 +10,7 @@ export function PolicyReview({
   current,
   next,
   draft,
+  pending,
   error,
   onBack,
   onPublish,
@@ -17,6 +18,8 @@ export function PolicyReview({
   current: string;
   next: NextVersion;
   draft: PolicyDraft;
+  /** Publication en cours : plus rien ne se clique. */
+  pending: boolean;
   error?: string;
   onBack: () => void;
   onPublish: () => void;
@@ -50,10 +53,17 @@ export function PolicyReview({
       </dl>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={onBack}>
+        <Button variant="ghost" disabled={pending} onClick={onBack}>
           Corriger
         </Button>
-        <Button variant="danger" onClick={onPublish}>
+        <Button
+          variant="danger"
+          pending={pending}
+          // Le second clic d'un double-clic sur « Continuer » peut tomber ici.
+          onClick={(event) => {
+            if (event.detail < 2) onPublish();
+          }}
+        >
           Publier la version {next.version}
         </Button>
       </div>
