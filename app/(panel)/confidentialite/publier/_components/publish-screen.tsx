@@ -14,6 +14,8 @@ import { PolicyReview } from './policy-review';
 import { StepTitle } from './step-title';
 
 const PATH = '/v1/admin/privacy/consent-policy';
+const CONFLICT =
+  'Une autre version vient de paraître. Vos textes sont gardés : relisez-les, puis choisissez de nouveau la version à publier.';
 const NO_DRAFT: PolicyDraft = {
   version: '',
   fr: '',
@@ -53,8 +55,10 @@ export function PublishScreen() {
       setDraft(NO_DRAFT);
       setPublished(version);
     } catch (failure) {
-      const { code, message } = failure as ApiError;
-      setError(message);
+      const { status, code, message } = failure as ApiError;
+      setError(status === 409 ? CONFLICT : message);
+      // Sans choix, l'écran revient au formulaire : la liste peut être en retard.
+      if (status === 409) setDraft((draft) => ({ ...draft, version: '' }));
       // Sans réponse, la version a pu paraître : la liste le dira.
       if (code !== 'IDENTITY_NOT_CONFIRMED') history.reload();
     }
@@ -94,8 +98,16 @@ export function PublishScreen() {
               current={current}
               choices={choices}
               draft={draft}
-              onChange={(change) => setDraft({ ...draft, ...change })}
-              onReview={() => setReviewing(true)}
+              error={error}
+              onChange={(change) => {
+                // Après un échec, on peut arriver ici depuis la relecture.
+                setReviewing(false);
+                setDraft({ ...draft, ...change });
+              }}
+              onReview={() => {
+                setError(undefined);
+                setReviewing(true);
+              }}
             />
           );
         }}

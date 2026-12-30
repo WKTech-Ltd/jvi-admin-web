@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 import { Button, ButtonLink } from '@/components/ui/button';
+import { ErrorMessage } from '@/components/ui/error-message';
 import { TextArea } from '@/components/ui/field';
 import { formatNumber } from '@/lib/format-number';
 import type { NextVersion } from './next-versions';
@@ -56,6 +57,7 @@ export function PolicyForm({
   current,
   choices,
   draft,
+  error,
   onChange,
   onReview,
 }: {
@@ -63,6 +65,8 @@ export function PolicyForm({
   current: string;
   choices: NextVersion[];
   draft: PolicyDraft;
+  /** Pourquoi la publication n'a pas eu lieu. */
+  error?: string;
   onChange: (change: Partial<PolicyDraft>) => void;
   onReview: () => void;
 }) {
@@ -83,6 +87,7 @@ export function PolicyForm({
           Politique de confidentialité en vigueur : version {current}.
         </p>
       </div>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 text-label">Version à publier</legend>
         {choices.map(({ version, type, effect, use }) => (
