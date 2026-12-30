@@ -47,6 +47,15 @@ const REFUSALS = {
   'access.mfa-required': 'Action sans passkey récente',
 };
 
+/** Les actions par famille, dans l'ordre du filtre. */
+export const ACTION_GROUPS = {
+  Comptes: ACCOUNTS,
+  Connexion: SIGN_IN,
+  Confidentialité: PRIVACY,
+  Consultations: VIEWS,
+  'Accès refusés': REFUSALS,
+};
+
 /** Le type refuse un oubli : une action ajoutée à l'API demande son nom ici. */
 const ACTIONS: Record<AuditAction, string> = {
   ...ACCOUNTS,
