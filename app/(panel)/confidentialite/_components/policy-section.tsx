@@ -1,6 +1,7 @@
 'use client';
 
 import { ApiContent } from '@/components/api-content';
+import { ButtonLink } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
 import type { ConsentPolicyHistory } from '@/lib/api-types';
 import { formatDateTime } from '@/lib/format-date';
@@ -65,9 +66,14 @@ export function PolicySection() {
 
   return (
     <section aria-labelledby="politique" className="flex flex-col gap-4">
-      <h2 id="politique" className="text-setting">
-        Politique de confidentialité
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 id="politique" className="text-setting">
+          Politique de confidentialité
+        </h2>
+        <ButtonLink href="/confidentialite/publier">
+          Publier une version
+        </ButtonLink>
+      </div>
       <ApiContent result={result}>
         {({ versions: [current, ...past] }) => (
           <div className="flex flex-col gap-6">
