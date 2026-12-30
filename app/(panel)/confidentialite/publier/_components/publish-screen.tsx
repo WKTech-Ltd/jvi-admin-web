@@ -8,7 +8,7 @@ import { nextVersions } from './next-versions';
 import { type PolicyDraft, PolicyForm } from './policy-form';
 
 const PATH = '/v1/admin/privacy/consent-policy';
-const NO_DRAFT: PolicyDraft = { version: '' };
+const NO_DRAFT: PolicyDraft = { version: '', fr: '', en: '' };
 
 export function PublishScreen() {
   const history = useApi<ConsentPolicyHistory>(PATH);

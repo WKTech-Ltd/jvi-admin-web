@@ -1,10 +1,52 @@
 import type { FormEvent } from 'react';
 import { Button, ButtonLink } from '@/components/ui/button';
+import { TextArea } from '@/components/ui/field';
+import { formatNumber } from '@/lib/format-number';
 import type { NextVersion } from './next-versions';
 
 export interface PolicyDraft {
   /** Vide tant que l'admin n'a pas choisi : rien n'est proposé d'office. */
   version: string;
+  fr: string;
+  en: string;
+}
+
+/** Limite de l'API, pour chaque langue. */
+const MAX_LENGTH = 2000;
+
+function textError(text: string): string | undefined {
+  const length = text.trim().length;
+  if (length > MAX_LENGTH) {
+    return `Texte trop long : retirez ${formatNumber(length - MAX_LENGTH)} caractère(s).`;
+  }
+  // Un champ encore vide n'est pas une erreur : `required` s'en charge.
+  return text && !length ? 'Ce texte ne contient que des espaces.' : undefined;
+}
+
+/**
+ * Sans `maxLength` : le navigateur couperait un collage trop long sans le dire,
+ * et le texte serait publié tronqué.
+ */
+function ChangesField({
+  value,
+  onChange,
+  ...props
+}: {
+  label: string;
+  lang: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <TextArea
+      {...props}
+      required
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      help={`Envoyé par courriel et lu dans l'application. ${formatNumber(value.trim().length)} / ${formatNumber(MAX_LENGTH)} caractères.`}
+      error={textError(value)}
+    />
+  );
 }
 
 export function PolicyForm({
@@ -23,7 +65,11 @@ export function PolicyForm({
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onReview();
+    const invalid = event.currentTarget.querySelector<HTMLElement>(
+      '[aria-invalid="true"]',
+    );
+    if (invalid) invalid.focus();
+    else onReview();
   }
 
   return (
@@ -57,6 +103,18 @@ export function PolicyForm({
           </label>
         ))}
       </fieldset>
+      <ChangesField
+        label="Ce qui change, en français"
+        lang="fr"
+        value={draft.fr}
+        onChange={(fr) => onChange({ fr })}
+      />
+      <ChangesField
+        label="Ce qui change, en anglais"
+        lang="en"
+        value={draft.en}
+        onChange={(en) => onChange({ en })}
+      />
       <div className="flex justify-end gap-2">
         <ButtonLink href="/confidentialite" variant="ghost">
           Annuler
