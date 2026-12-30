@@ -4,7 +4,7 @@ Interface web d'administration de JVI (Journal de Vie Intelligent), l'applicatio
 
 Elle permet aux porteurs du projet et à l'équipe technique de surveiller le service, de suivre des métriques agrégées, de publier la politique de confidentialité et de gérer les comptes administrateurs. Elle ne parle qu'à l'API d'administration de [jvi-backend](https://github.com/WKTech-Ltd/jvi-backend) (`/v1/admin/*`).
 
-> **État : en démarrage.** Le socle (Next.js, tests, CI) est en place. Aucun des écrans décrits plus bas n'est encore développé.
+> **État : en construction.** La connexion, l'invitation et l'écran Administrateurs (sans les demandes à approuver) sont développés. Les autres écrans affichent une page provisoire.
 
 ## Ce que l'interface ne fait pas
 
@@ -47,6 +47,8 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Pages du panel** : toujours dans `app/(panel)/`. Sans session, `SessionGuard` les retire et envoie à `/connexion`. Il n'empêche pas de lire leur code : les données viennent de l'API, jamais du code de la page.
 - **Nouvel écran** : l'ajouter à `lib/screens.ts` avec les permissions des routes qu'il appelle. Le menu, la page « Accès refusé » et la page d'arrivée en découlent. Le `<main>` est déjà dans `PanelShell`.
 - **Appels à l'API** : `callWithSession` (`lib/session.ts`) une fois l'admin connecté, il fournit et renouvelle le jeton ; `callApi` (`lib/api.ts`) pour la connexion et l'invitation. Jamais `fetch` directement. Les types des réponses sont dans `lib/api-types.ts`, recopiés du backend : les mettre à jour avec lui.
+- **Données d'un écran** : les lire avec `useApi` (`lib/use-api.ts`), qui gère le chargement, l'échec et le retour sur une page gardée. Après une action, appeler son `reload()`.
+- **Demandes à approuver** : une réponse `approval_required` veut dire que rien n'a encore changé. Ne jamais l'annoncer comme faite : `StatusMessage` a un ton `waiting` pour elle.
 - **Erreurs** : tout échec est une `ApiError`. Afficher son `message`, en français. Pour choisir quoi faire, se fier à `status` et à `code`, jamais aux textes de l'API (`details`).
 
 ## Démarrage
