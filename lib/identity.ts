@@ -37,8 +37,13 @@ export function useIdentityRequest(): IdentityRequest | null {
   );
 }
 
-function confirmIdentity(action: string): Promise<void> {
+/** Sans demande en cours, ne fait rien. */
+export function cancelIdentityRequest(): void {
   pending?.cancel();
+}
+
+function confirmIdentity(action: string): Promise<void> {
+  cancelIdentityRequest();
   return new Promise((resolve, reject) => {
     // Une fenêtre peut prévenir après sa fermeture : ne pas toucher la suivante.
     const close = () => {
@@ -69,7 +74,8 @@ function confirmIdentity(action: string): Promise<void> {
  *     );
  *
  * Tout échec est une `ApiError`, l'annulation aussi : son message s'affiche tel
- * quel.
+ * quel. Dans un formulaire, l'appeler depuis `onSubmit` et non `action` : React
+ * viderait les champs à la fin, même après une annulation.
  */
 export async function runSensitive<T>(
   action: string,

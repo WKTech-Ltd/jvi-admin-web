@@ -1,9 +1,14 @@
 import { startAuthentication } from '@simplewebauthn/browser';
-import { startTransition, useActionState } from 'react';
+import { usePathname } from 'next/navigation';
+import { startTransition, useActionState, useEffect } from 'react';
 import { ConfirmModal } from '@/components/ui/confirm-modal';
 import { ApiError } from '@/lib/api';
 import type { PasskeyRequest } from '@/lib/api-types';
-import { type IdentityRequest, useIdentityRequest } from '@/lib/identity';
+import {
+  cancelIdentityRequest,
+  type IdentityRequest,
+  useIdentityRequest,
+} from '@/lib/identity';
 import { describeFailure } from '@/lib/passkey';
 import { callWithSession } from '@/lib/session';
 
@@ -79,5 +84,11 @@ function IdentityModal({ action, confirm, cancel }: IdentityRequest) {
 /** Affiche la fenêtre quand `runSensitive` a besoin d'une confirmation. */
 export function IdentityCheck() {
   const request = useIdentityRequest();
+  const pathname = usePathname();
+
+  // Page quittée ou session finie : l'action n'est plus sous les yeux de
+  // l'admin, il ne doit pas la confirmer.
+  useEffect(() => cancelIdentityRequest, [pathname]);
+
   return request && <IdentityModal {...request} />;
 }

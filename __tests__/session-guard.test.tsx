@@ -14,7 +14,10 @@ import type { Session } from '@/lib/api-types';
 import { callWithSession, logOut, openSession } from '@/lib/session';
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => router }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => router,
+  usePathname: () => '/administrateurs',
+}));
 
 const awa: Session = {
   accessToken: 'acces-1',
