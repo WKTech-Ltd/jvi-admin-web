@@ -3,6 +3,7 @@ import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Table } from '@/components/ui/table';
 import type { Account, AccountStatus } from '@/lib/api-types';
 import { formatDateTime } from '@/lib/format-date';
+import { AccountButtons, type AccountActionType } from './account-buttons';
 
 const STATUSES: Record<AccountStatus, { label: string; tone: BadgeTone }> = {
   invited: { label: 'Invitation envoyée', tone: 'neutral' },
@@ -16,9 +17,16 @@ const COLUMNS = [
   'Statut',
   'Passkey',
   'Dernière connexion',
+  'Actions',
 ];
 
-export function AccountsTable({ accounts }: { accounts: Account[] }) {
+export function AccountsTable({
+  accounts,
+  onAction,
+}: {
+  accounts: Account[];
+  onAction: (type: AccountActionType, account: Account) => void;
+}) {
   return (
     <Table caption="Administrateurs" hideCaption columns={COLUMNS}>
       {accounts.map((account) => (
@@ -40,6 +48,12 @@ export function AccountsTable({ accounts }: { accounts: Account[] }) {
             {account.lastLoginAt
               ? formatDateTime(account.lastLoginAt)
               : 'Jamais'}
+          </td>
+          <td>
+            <AccountButtons
+              account={account}
+              onAction={(type) => onAction(type, account)}
+            />
           </td>
         </tr>
       ))}

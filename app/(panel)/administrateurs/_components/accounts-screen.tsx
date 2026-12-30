@@ -6,18 +6,19 @@ import { ErrorMessage } from '@/components/ui/error-message';
 import { Pagination } from '@/components/ui/pagination';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { StatusMessage } from '@/components/ui/status-message';
-import type { AccountsPage } from '@/lib/api-types';
+import type { Account, AccountsPage } from '@/lib/api-types';
 import { useApi } from '@/lib/use-api';
+import type { AccountActionType } from './account-buttons';
 import { AccountsTable } from './accounts-table';
 import { InviteModal } from './invite-modal';
+import { ResendModal } from './resend-modal';
 import type { Notice } from './use-account-action';
 
 const PAGE_SIZE = 10;
 
 /** La modale ouverte. Un objet, pour distinguer deux ouvertures de suite. */
-interface Dialog {
-  type: 'invite';
-}
+type Dialog =
+  { type: 'invite' } | { type: AccountActionType; account: Account };
 
 export function AccountsScreen() {
   const [page, setPage] = useState(1);
@@ -65,7 +66,10 @@ export function AccountsScreen() {
       {notice?.kind === 'failed' && <ErrorMessage>{notice.text}</ErrorMessage>}
       {data ? (
         <div aria-busy={loading} className="flex flex-col gap-4">
-          <AccountsTable accounts={data.accounts} />
+          <AccountsTable
+            accounts={data.accounts}
+            onAction={(type, account) => open({ type, account })}
+          />
           <Pagination
             page={data.page}
             limit={data.limit}
@@ -82,6 +86,9 @@ export function AccountsScreen() {
         <LoadingState />
       )}
       {dialog?.type === 'invite' && <InviteModal {...modalProps} />}
+      {dialog?.type === 'resend' && (
+        <ResendModal account={dialog.account} {...modalProps} />
+      )}
     </div>
   );
 }
