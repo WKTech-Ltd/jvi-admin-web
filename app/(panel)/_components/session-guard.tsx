@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Fragment, type ReactNode, useEffect } from 'react';
 import { LoadingState } from '@/components/ui/states';
 import { getAdmin, useAdmin } from '@/lib/session';
+import { IdentityCheck } from './identity-check';
 
 /**
  * Sans session, retire la page et envoie à la connexion. Retirer, et non
@@ -30,5 +31,10 @@ export function SessionGuard({ children }: { children: ReactNode }) {
     );
   }
   // La clé donne des pages neuves si un autre admin se connecte.
-  return <Fragment key={admin.id}>{children}</Fragment>;
+  return (
+    <Fragment key={admin.id}>
+      {children}
+      <IdentityCheck />
+    </Fragment>
+  );
 }
