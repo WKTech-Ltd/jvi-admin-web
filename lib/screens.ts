@@ -1,4 +1,5 @@
-import type { AdminPermission } from './permissions';
+import type { AdminRole } from './api-types';
+import { type AdminPermission, hasPermissions } from './permissions';
 
 interface Screen {
   path: string;
@@ -42,3 +43,8 @@ export const SCREENS = [
 ] as const satisfies readonly Screen[];
 
 export type ScreenPath = (typeof SCREENS)[number]['path'];
+
+/** Les écrans que le rôle peut ouvrir, dans l'ordre du menu. */
+export function allowedScreens(role: AdminRole) {
+  return SCREENS.filter((screen) => hasPermissions(role, screen.permissions));
+}

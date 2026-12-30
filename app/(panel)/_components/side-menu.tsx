@@ -12,7 +12,7 @@ import { useTransition } from 'react';
 import { RoleBadge } from '@/components/role-badge';
 import { Button } from '@/components/ui/button';
 import type { Session } from '@/lib/api-types';
-import { SCREENS, type ScreenPath } from '@/lib/screens';
+import { allowedScreens, type ScreenPath } from '@/lib/screens';
 import { logOut } from '@/lib/session';
 
 const ICONS: Record<ScreenPath, LucideIcon> = {
@@ -44,7 +44,7 @@ export function SideMenu({
       </div>
       <nav aria-label="Écrans">
         <ul className="flex flex-col gap-1">
-          {SCREENS.map(({ path, title }) => {
+          {allowedScreens(admin.role).map(({ path, title }) => {
             const Icon = ICONS[path];
             return (
               <li key={path}>
