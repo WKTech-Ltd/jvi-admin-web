@@ -42,7 +42,7 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 
 - **Jetons en mémoire seulement** : ni `localStorage`, ni `sessionStorage`, ni journaux. Le jeton d'accès dure 15 minutes ; la session se ferme après 8 heures d'inactivité, ou 12 heures au total.
 - **Un seul renouvellement à la fois** : le jeton de renouvellement change à chaque usage. En présenter un ancien ferme toute la session. `callWithSession` s'en charge : ne jamais appeler `/v1/admin/auth/refresh` ailleurs.
-- **Actions sensibles** (comptes, rôles, approbations, publication de la politique) : elles exigent une passkey vérifiée depuis moins de cinq minutes. Si l'une d'elles répond `403`, redemander la passkey et relancer l'action **une seule fois** : l'API répond aussi `403` quand le rôle est insuffisant, sans `code` pour distinguer les deux cas.
+- **Actions sensibles** (comptes, rôles, approbations, publication de la politique) : elles exigent une passkey vérifiée depuis moins de cinq minutes. Toujours les lancer avec `runSensitive` (`lib/identity.ts`) : il redemande la passkey si besoin, et relance l'action **une seule fois** si l'API répond `ADMIN_MFA_REQUIRED`. Un `403` sans ce code est un refus définitif.
 - **Publier la politique est immédiat et définitif** : l'écran doit l'annoncer et demander confirmation, avec `ConfirmModal` (`components/ui/confirm-modal.tsx`).
 - **Valeurs masquées** : une valeur `suppressed` concerne trop peu de personnes, une valeur `pending` n'est pas encore complète. L'afficher comme telle, jamais comme zéro, avec `MetricValue` (`components/metric-value.tsx`).
 - **États communs** : `LoadingState`, `EmptyState` et `ErrorState` (`components/ui/states.tsx`), les mêmes sur tous les écrans.
