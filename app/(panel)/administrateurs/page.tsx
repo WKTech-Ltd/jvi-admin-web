@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { UnderConstruction } from '@/components/under-construction';
+import { AccountsScreen } from './_components/accounts-screen';
 
 export const metadata: Metadata = { title: 'Administrateurs' };
 
 export default function AccountsPage() {
-  return <UnderConstruction title="Administrateurs" />;
+  return <AccountsScreen />;
 }
