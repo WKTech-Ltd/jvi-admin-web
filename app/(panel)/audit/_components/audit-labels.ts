@@ -1,4 +1,6 @@
-import type { AuditAction, AuditEvent } from '@/lib/api-types';
+import { STATUS_LABELS } from '@/lib/account-statuses';
+import type { AdminRole, AuditAction, AuditEvent } from '@/lib/api-types';
+import { ROLES } from '@/lib/roles';
 
 // Des noms d'actions, sans dire si elles ont réussi : une autre colonne le dit.
 
@@ -86,4 +88,12 @@ export function targetLabel(event: AuditEvent): string {
   // Son identifiant n'apprend rien : l'auteur dit déjà de qui il s'agit.
   if (targetType === 'session') return 'Session';
   return find(REPORTS, targetId) ?? targetId;
+}
+
+/** Un rôle ou un statut par son nom ; une version telle quelle. */
+export function valueLabel(value: string): string {
+  return (
+    find(STATUS_LABELS, value) ??
+    (Object.hasOwn(ROLES, value) ? ROLES[value as AdminRole].label : value)
+  );
 }
