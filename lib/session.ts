@@ -7,6 +7,9 @@ import type { Session, Tokens } from './api-types';
 /** Le jeton d'accès dure 15 minutes : une minute de marge pour les envois. */
 const RENEW_AFTER_MS = 14 * 60_000;
 
+/** L'API veut une passkey vérifiée depuis moins de 5 minutes : même marge. */
+const IDENTITY_VALID_MS = 4 * 60_000;
+
 /**
  * Un renouvellement modifie cet objet sans le remplacer : une réponse arrivée
  * après la déconnexion ne touche que lui, pas la session suivante.
@@ -14,6 +17,8 @@ const RENEW_AFTER_MS = 14 * 60_000;
 interface OpenSession extends Session {
   tokensReceivedAt: number;
   renewal: Promise<void> | null;
+  /** Dernière vérification de la passkey, celle de la connexion comprise. */
+  identityConfirmedAt: number;
 }
 
 /**
@@ -39,7 +44,13 @@ function subscribe(listener: () => void): () => void {
 
 /** À appeler avec la réponse de `POST /v1/admin/auth/login/webauthn`. */
 export function openSession(opened: Session): void {
-  change({ ...opened, tokensReceivedAt: Date.now(), renewal: null });
+  const now = Date.now();
+  change({
+    ...opened,
+    tokensReceivedAt: now,
+    renewal: null,
+    identityConfirmedAt: now,
+  });
 }
 
 /** Profil de l'admin connecté, ou `null` sans session. */
@@ -58,6 +69,19 @@ export function useSessionEnded(): boolean {
     subscribe,
     () => ended,
     () => false,
+  );
+}
+
+/** À appeler quand l'API vient d'accepter la passkey. */
+export function markIdentityConfirmed(): void {
+  if (session) session.identityConfirmedAt = Date.now();
+}
+
+/** Faux s'il faut redemander la passkey avant une action sensible. */
+export function isIdentityRecent(): boolean {
+  return (
+    session !== null &&
+    Date.now() - session.identityConfirmedAt < IDENTITY_VALID_MS
   );
 }
 
