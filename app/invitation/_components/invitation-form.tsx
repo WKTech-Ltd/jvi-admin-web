@@ -6,16 +6,21 @@ import { ErrorMessage } from '@/components/ui/error-message';
 import { PASSKEY_UNSUPPORTED, usePasskeySupported } from '@/lib/passkey';
 import { CodeStep, type Invitation } from './code-step';
 import { DoneStep } from './done-step';
+import { KnownPasswordStep } from './known-password-step';
 import { PasskeyStep } from './passkey-step';
 import { PasswordStep } from './password-step';
 
 type Progress =
   | { step: 'code'; email?: string; notice?: string }
-  | { step: 'password' | 'passkey'; invitation: Invitation }
+  | {
+      step: 'known-password' | 'password' | 'passkey';
+      invitation: Invitation;
+    }
   | { step: 'done' };
 
 const TITLES: Record<Progress['step'], string> = {
   code: 'Activez votre compte',
+  'known-password': 'Vous avez déjà un mot de passe',
   password: 'Choisissez votre mot de passe',
   passkey: 'Créez votre passkey',
   done: 'Votre compte est activé',
@@ -63,7 +68,10 @@ function Step({
         email={progress.email}
         notice={progress.notice}
         onAccepted={(invitation) =>
-          onProgress({ step: 'password', invitation })
+          onProgress({
+            step: invitation.hasPassword ? 'known-password' : 'password',
+            invitation,
+          })
         }
       />
     );
@@ -75,11 +83,24 @@ function Step({
   const restart = (notice: string) =>
     onProgress({ step: 'code', email: invitation.email, notice });
 
+  if (progress.step === 'known-password') {
+    return (
+      <KnownPasswordStep
+        onKeep={() => onProgress({ step: 'passkey', invitation })}
+        onReplace={() => onProgress({ step: 'password', invitation })}
+      />
+    );
+  }
   if (progress.step === 'password') {
     return (
       <PasswordStep
         invitation={invitation}
         onChosen={() => onProgress({ step: 'passkey', invitation })}
+        onBack={
+          invitation.hasPassword
+            ? () => onProgress({ step: 'known-password', invitation })
+            : undefined
+        }
         onRestart={restart}
       />
     );
