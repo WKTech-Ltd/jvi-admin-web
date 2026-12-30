@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { UnderConstruction } from '@/components/under-construction';
+import { PublishScreen } from './_components/publish-screen';
 
 export const metadata: Metadata = { title: 'Publier une version' };
 
 export default function PublishPolicyPage() {
-  return <UnderConstruction title="Publier une version" />;
+  return <PublishScreen />;
 }
