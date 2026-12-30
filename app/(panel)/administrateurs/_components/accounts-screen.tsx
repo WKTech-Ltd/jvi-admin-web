@@ -1,23 +1,68 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { ErrorMessage } from '@/components/ui/error-message';
 import { Pagination } from '@/components/ui/pagination';
 import { ErrorState, LoadingState } from '@/components/ui/states';
+import { StatusMessage } from '@/components/ui/status-message';
 import type { AccountsPage } from '@/lib/api-types';
 import { useApi } from '@/lib/use-api';
 import { AccountsTable } from './accounts-table';
+import { InviteModal } from './invite-modal';
+import type { Notice } from './use-account-action';
 
 const PAGE_SIZE = 10;
+
+/** La modale ouverte. Un objet, pour distinguer deux ouvertures de suite. */
+interface Dialog {
+  type: 'invite';
+}
 
 export function AccountsScreen() {
   const [page, setPage] = useState(1);
   const { data, error, loading, reload } = useApi<AccountsPage>(
     `/v1/admin/accounts?page=${page}&limit=${PAGE_SIZE}`,
   );
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  // Next.js garde les pages quittées : au retour, seule la liste reste.
+  useLayoutEffect(
+    () => () => {
+      setDialog(null);
+      setNotice(null);
+    },
+    [],
+  );
+
+  function open(next: Dialog) {
+    setNotice(null);
+    setDialog(next);
+  }
+
+  const modalProps = {
+    // Une réponse en retard ne doit pas fermer la modale ouverte depuis.
+    onClose: () => setDialog((opened) => (opened === dialog ? null : opened)),
+    onSettled: (result?: Notice) => {
+      reload();
+      if (!result) return;
+      setNotice(result);
+      modalProps.onClose();
+      // Le compte invité est le plus récent : il ouvre la première page.
+      if (dialog?.type === 'invite') setPage(1);
+    },
+  };
 
   return (
     <div className="flex flex-col gap-6 p-6">
       <h1 className="text-section">Liste des administrateurs</h1>
+      <div role="status" className="empty:-mb-6">
+        {notice?.kind === 'done' && (
+          <StatusMessage>{notice.text}</StatusMessage>
+        )}
+      </div>
+      {notice?.kind === 'failed' && <ErrorMessage>{notice.text}</ErrorMessage>}
       {data ? (
         <div aria-busy={loading} className="flex flex-col gap-4">
           <AccountsTable accounts={data.accounts} />
@@ -27,12 +72,16 @@ export function AccountsScreen() {
             total={data.total}
             onPageChange={setPage}
           />
+          <Button className="self-end" onClick={() => open({ type: 'invite' })}>
+            Envoyer une invitation
+          </Button>
         </div>
       ) : error && !loading ? (
         <ErrorState message={error.message} onRetry={reload} />
       ) : (
         <LoadingState />
       )}
+      {dialog?.type === 'invite' && <InviteModal {...modalProps} />}
     </div>
   );
 }
