@@ -1,0 +1,53 @@
+'use client';
+
+import { ApiContent } from '@/components/api-content';
+import { Table } from '@/components/ui/table';
+import type { EncryptionStatus } from '@/lib/api-types';
+import { formatNumber } from '@/lib/format-number';
+import { useApi } from '@/lib/use-api';
+
+/** Des nombres, jamais de texte ni d'identifiant : rien ne se règle ici. */
+export function EncryptionSection() {
+  const result = useApi<EncryptionStatus>(
+    '/v1/admin/privacy/encryption-status',
+  );
+
+  return (
+    <section
+      aria-labelledby="chiffrement"
+      className="flex flex-col gap-4 text-label"
+    >
+      <div>
+        <h2 id="chiffrement" className="text-setting">
+          Chiffrement des données
+        </h2>
+        {/* Ne pas écrire « tout est sécurisé » : l'API compte, sans déchiffrer. */}
+        <p className="text-muted">
+          Simple comptage : les valeurs chiffrées sont reconnues à leur format,
+          sans vérifier qu&apos;elles se déchiffrent. Les valeurs vides ne
+          comptent pas.
+        </p>
+      </div>
+      <ApiContent result={result}>
+        {({ entries, fields }) => (
+          <div className="flex flex-col gap-4">
+            <p>Récits enregistrés : {formatNumber(entries)}</p>
+            <Table
+              caption="Valeurs chiffrées ou en clair, par type de donnée"
+              hideCaption
+              columns={['Type de donnée', 'Chiffrées', 'En clair']}
+            >
+              {Object.entries(fields).map(([field, { encrypted, clear }]) => (
+                <tr key={field}>
+                  <td className="w-1/2">{field}</td>
+                  <td className="w-1/4">{formatNumber(encrypted)}</td>
+                  <td className="w-1/4">{formatNumber(clear)}</td>
+                </tr>
+              ))}
+            </Table>
+          </div>
+        )}
+      </ApiContent>
+    </section>
+  );
+}
