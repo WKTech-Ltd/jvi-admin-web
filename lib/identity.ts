@@ -76,5 +76,16 @@ export async function runSensitive<T>(
   run: () => Promise<T>,
 ): Promise<T> {
   if (!isIdentityRecent()) await confirmIdentity(action);
-  return run();
+  try {
+    return await run();
+  } catch (error) {
+    // L'API peut juger la passkey trop ancienne avant nous. Elle le dit avant
+    // toute action : relancer ne la fait pas deux fois. Un 403 sans ce code
+    // refuse le rôle, une passkey n'y changerait rien.
+    const outdated =
+      error instanceof ApiError && error.code === 'ADMIN_MFA_REQUIRED';
+    if (!outdated) throw error;
+    await confirmIdentity(action);
+    return run();
+  }
 }

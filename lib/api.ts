@@ -13,21 +13,26 @@ const TIMED_OUT =
 
 /**
  * L'API répond en anglais aux erreurs de validation, de débit et de serveur :
- * l'écran affiche donc ces textes. Un 401 ou un 403 a plusieurs causes, que
- * seul `code` distingue : le message les couvre toutes. Ne pas conseiller de
- * recharger la page : les jetons ne vivent qu'en mémoire, la session serait
- * perdue.
+ * l'écran affiche donc ces textes. Un 401 a plusieurs causes, que seul `code`
+ * distingue : le message les couvre toutes. Ne pas conseiller de recharger la
+ * page : les jetons ne vivent qu'en mémoire, la session serait perdue.
  */
 const MESSAGES: Partial<Record<number, string>> = {
   400: 'Une information envoyée est manquante ou incorrecte.',
   401: 'Identifiants refusés, ou session terminée.',
-  403: 'Vos droits ne permettent pas cette action, ou votre passkey doit être vérifiée à nouveau.',
+  403: 'Vos droits ne permettent pas cette action.',
   404: "Cet élément n'existe pas ou n'existe plus.",
   409: "Cette action n'est pas possible dans l'état actuel des données.",
   429: 'Trop de demandes en peu de temps. Patientez avant de réessayer.',
   500: 'Le serveur a rencontré une erreur. Réessayez plus tard.',
   // Une invitation dont le courriel n'est pas parti est créée malgré le 503.
   503: "Le service est indisponible. Vérifiez si l'action a été prise en compte avant de réessayer.",
+};
+
+/** Codes dont la cause diffère de celle, générale, de leur statut. */
+const CODE_MESSAGES: Partial<Record<string, string>> = {
+  ADMIN_MFA_REQUIRED:
+    'Votre passkey doit être vérifiée à nouveau pour cette action. Réessayez.',
 };
 
 /**
@@ -59,11 +64,14 @@ function parseJson(text: string): unknown {
 
 /** Une panne de l'hébergeur peut répondre autre chose que le JSON de l'API. */
 function toApiError(status: number, body: unknown): ApiError {
-  const { code, message } = (body ?? {}) as Record<string, unknown>;
+  const { code: rawCode, message } = (body ?? {}) as Record<string, unknown>;
+  const code = typeof rawCode === 'string' ? rawCode : undefined;
   return new ApiError(
-    MESSAGES[status] ?? `Une erreur inattendue est survenue (${status}).`,
+    CODE_MESSAGES[code ?? ''] ??
+      MESSAGES[status] ??
+      `Une erreur inattendue est survenue (${status}).`,
     status,
-    typeof code === 'string' ? code : undefined,
+    code,
     // Une liste quand la validation refuse plusieurs champs.
     [message].flat().filter((text) => typeof text === 'string'),
   );
