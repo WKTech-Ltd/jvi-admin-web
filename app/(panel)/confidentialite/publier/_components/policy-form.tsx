@@ -36,7 +36,7 @@ export function PolicyForm({
       </div>
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 text-label">Version à publier</legend>
-        {choices.map(({ version, type }) => (
+        {choices.map(({ version, type, effect, use }) => (
           <label
             key={version}
             className="flex cursor-pointer gap-3 rounded-sm border border-field p-4 has-checked:border-primary"
@@ -51,6 +51,8 @@ export function PolicyForm({
             />
             <span>
               {version} : {type.toLowerCase()}
+              <span className="block text-label">{effect}</span>
+              <span className="block text-label text-muted">{use}</span>
             </span>
           </label>
         ))}
