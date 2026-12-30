@@ -1,6 +1,7 @@
 import { Table } from '@/components/ui/table';
 import type { AuditEvent } from '@/lib/api-types';
 import { formatDateTime, formatMonth } from '@/lib/format-date';
+import { actionLabel, targetLabel } from './audit-labels';
 
 const COLUMNS = ['Auteur', 'Action', 'Objet', 'Résultat', 'Date'];
 
@@ -14,10 +15,8 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
           <td className="w-1/5 wrap-anywhere">
             {event.actorName ?? 'Non identifié'}
           </td>
-          <td className="w-3/10">{event.action}</td>
-          <td className="w-1/5 wrap-anywhere">
-            {event.targetName ?? event.targetId ?? '—'}
-          </td>
+          <td className="w-3/10">{actionLabel(event.action)}</td>
+          <td className="w-1/5 wrap-anywhere">{targetLabel(event)}</td>
           <td className="w-3/20">
             {event.outcome === 'success' ? 'Réussie' : 'Refusée'}
           </td>
