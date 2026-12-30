@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useState, useTransition } from 'react';
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { SessionGuard } from '@/app/(panel)/_components/session-guard';
 import type { ApiError } from '@/lib/api';
@@ -233,6 +233,36 @@ test('trop d’essais : ne pas annoncer les 15 minutes de la connexion', async (
   replies = [{ status: 429 }];
   await usePasskey();
   expect(await alertText()).toMatch(/^Trop de demandes/);
+});
+
+/** Une action lancée dans une transition, comme le fait `<form action>`. */
+function ActionButton() {
+  const [, startTransition] = useTransition();
+  async function publish() {
+    await runSensitive('publier', () => callWithSession(INVITE));
+  }
+  return (
+    <button type="button" onClick={() => startTransition(publish)}>
+      Publier
+    </button>
+  );
+}
+
+test('une action React en attente ne bloque pas la fenêtre', async () => {
+  render(
+    <SessionGuard>
+      <ActionButton />
+    </SessionGuard>,
+  );
+  later(5);
+  await click('Publier');
+  replies = [request(1), { status: 401 }];
+  await usePasskey();
+  expect(await alertText()).toMatch(/^La passkey a été refusée/);
+
+  replies = [request(2), ok, ok];
+  await usePasskey();
+  await waitFor(() => expect(paths()).toContain(INVITE));
 });
 
 test('si l’API juge la passkey trop ancienne, l’action est relancée une fois', async () => {
