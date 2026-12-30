@@ -48,3 +48,8 @@ export type ScreenPath = (typeof SCREENS)[number]['path'];
 export function allowedScreens(role: AdminRole) {
   return SCREENS.filter((screen) => hasPermissions(role, screen.permissions));
 }
+
+/** Le premier écran que le rôle peut ouvrir. */
+export function homePath(role: AdminRole): ScreenPath {
+  return allowedScreens(role)[0].path;
+}
