@@ -1,0 +1,44 @@
+import { useEffect, useState } from 'react';
+import type { ApiError, ApiPath } from './api';
+import { callWithSession } from './session';
+
+interface Result<T> {
+  path: ApiPath;
+  attempt: number;
+  data?: T;
+  error?: ApiError;
+}
+
+/**
+ * Les données d'un écran, lues avec la session de l'admin : à l'ouverture, au
+ * retour sur la page, quand `path` change et à chaque `reload()`.
+ *
+ * Pendant un nouveau chargement, les données précédentes restent là. Après un
+ * échec il n'y en a plus : anciennes, elles pourraient tromper.
+ */
+export function useApi<T>(path: ApiPath) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<Result<T>>();
+
+  useEffect(() => {
+    // Une réponse en retard ne doit pas remplacer celle d'une autre page.
+    let current = true;
+    const receive = (outcome: Pick<Result<T>, 'data' | 'error'>) => {
+      if (current) setResult({ path, attempt, ...outcome });
+    };
+    callWithSession<T>(path).then(
+      (data) => receive({ data }),
+      (error: ApiError) => receive({ error }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [path, attempt]);
+
+  return {
+    data: result?.data,
+    error: result?.error,
+    loading: result?.path !== path || result.attempt !== attempt,
+    reload: () => setAttempt((count) => count + 1),
+  };
+}
