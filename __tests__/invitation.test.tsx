@@ -72,22 +72,12 @@ async function sendPassword(confirmation = PASSWORD) {
   });
   await click('Continuer');
 }
-async function skipPassword() {
-  await click("J'ai déjà choisi mon mot de passe");
-  await click('Passer cette étape');
-}
 
 beforeEach(() => {
   replies = [];
   calls = [];
-  // jsdom n'a pas de passkeys, et ne sait pas ouvrir une modale.
+  // jsdom n'a pas de passkeys.
   vi.stubGlobal('PublicKeyCredential', class {});
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-  };
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     calls.push({
       url,
@@ -241,14 +231,12 @@ test('trop d’essais à la passkey : l’étape est gardée', async () => {
   await title('Créez votre passkey');
 });
 
-test('sans mot de passe enregistré, l’étape ne peut pas être passée', async () => {
+test('sans mot de passe enregistré, rien ne propose de garder l’ancien', async () => {
   replies = [noPassword];
   render(<InvitationPage />);
   await sendCode();
   await title('Choisissez votre mot de passe');
-  expect(
-    screen.queryByRole('button', { name: "J'ai déjà choisi mon mot de passe" }),
-  ).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Garder/ })).toBeNull();
 });
 
 test('un autre refus 403 ne vaut pas un code accepté', async () => {
@@ -259,27 +247,36 @@ test('un autre refus 403 ne vaut pas un code accepté', async () => {
   await title('Activez votre compte');
 });
 
-test('mot de passe déjà choisi, ou premier admin : la passkey seulement', async () => {
+test('mot de passe déjà choisi, ou premier admin : le garder mène à la passkey', async () => {
   replies = [creation(1), creation(2), ok];
   render(<InvitationPage />);
   await sendCode();
-  await skipPassword();
+  await title('Vous avez déjà un mot de passe');
+  // Rien à saisir : le premier admin ne peut pas en enregistrer un autre.
+  expect(screen.queryByLabelText('Mot de passe')).toBeNull();
+  expect(
+    screen.getByText(/un mot de passe oublié ne peut pas être réinitialisé/),
+  ).toBeDefined();
+
+  await click('Garder ce mot de passe');
   await click('Créer ma passkey');
   await title('Votre compte est activé');
   expect(paths()).toEqual([CHECK, CHECK, VERIFY]);
 });
 
-test('passer le mot de passe demande de confirmer, conséquence à l’appui', async () => {
-  replies = [creation(1)];
+test('un mot de passe oublié se remplace, et le choix reste réversible', async () => {
+  replies = [creation(1), ok];
   render(<InvitationPage />);
   await sendCode();
-  await click("J'ai déjà choisi mon mot de passe");
-  expect(screen.getByRole('dialog').textContent).toContain(
-    'un mot de passe oublié ne peut pas être réinitialisé',
-  );
-  await click('Annuler');
-  expect(screen.queryByRole('dialog')).toBeNull();
+  await click('En choisir un autre');
   await title('Choisissez votre mot de passe');
+  await click('Garder mon mot de passe actuel');
+  await title('Vous avez déjà un mot de passe');
+
+  await click('En choisir un autre');
+  await sendPassword();
+  await title('Créez votre passkey');
+  expect(paths()).toEqual([CHECK, SET_PASSWORD]);
 });
 
 test('l’admin est prévenu que sa passkey est unique', async () => {

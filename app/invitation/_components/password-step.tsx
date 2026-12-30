@@ -1,6 +1,5 @@
 import { type FormEvent, useActionState, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ConfirmModal } from '@/components/ui/confirm-modal';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { PasswordField } from '@/components/ui/field';
 import { ApiError, callApi } from '@/lib/api';
@@ -8,30 +7,25 @@ import { describeFailure } from '@/lib/passkey';
 import { useClearedForm } from '@/lib/use-cleared-form';
 import type { Invitation } from './code-step';
 
-/**
- * Le tout premier admin, créé sans invitation, a déjà son mot de passe : l'API
- * refuse alors d'en enregistrer un, comme pour un code expiré.
- */
+/** L'API répond la même chose pour un code expiré et pour le premier admin. */
 const PASSWORD_REFUSED =
-  "Mot de passe non enregistré : le code a expiré, ou ce compte a déjà un mot de passe. S'il en a un, validez à nouveau le code, puis passez l'étape du mot de passe.";
-
-const SKIP_WARNING =
-  'Ce compte a déjà un mot de passe. Passez cette étape seulement si vous vous en souvenez : une fois la passkey créée, un mot de passe oublié ne peut pas être réinitialisé. En cas de doute, annulez et choisissez-en un nouveau : il remplacera le précédent.';
+  'Mot de passe non enregistré : le code a expiré, ou vous êtes le premier admin et votre mot de passe ne se change pas ici. Dans ce cas, validez à nouveau le code, puis gardez votre mot de passe.';
 
 export function PasswordStep({
   invitation,
   onChosen,
+  onBack,
   onRestart,
 }: {
   invitation: Invitation;
-  /** Mot de passe enregistré, à l'instant ou lors d'une visite précédente. */
   onChosen: () => void;
+  /** Le compte a déjà un mot de passe : retour au choix de le garder. */
+  onBack?: () => void;
   /** Retour à la saisie du code, avec la raison. */
   onRestart: (notice: string) => void;
 }) {
   const form = useClearedForm();
   const [mismatch, setMismatch] = useState(false);
-  const [skipping, setSkipping] = useState(false);
   const [error, submit, pending] = useActionState(
     async (_previous: string | null, fields: FormData) => {
       try {
@@ -65,70 +59,52 @@ export function PasswordStep({
   }
 
   return (
-    <>
-      <form
-        ref={form}
-        action={submit}
-        onSubmit={checkConfirmation}
-        className="flex flex-col gap-6"
-      >
-        {error && <ErrorMessage>{error}</ErrorMessage>}
-        {/* Pour qu'un gestionnaire enregistre le mot de passe avec l'adresse. */}
-        <input
-          type="text"
-          name="username"
-          autoComplete="username"
-          value={invitation.email}
-          readOnly
-          hidden
-        />
-        <PasswordField
-          variant="auth"
-          label="Mot de passe"
-          help="De 12 à 128 caractères."
-          name="password"
-          autoComplete="new-password"
-          placeholder="Choisissez un mot de passe"
-          minLength={12}
-          maxLength={128}
-          required
-          autoFocus
-        />
-        <PasswordField
-          variant="auth"
-          label="Confirmation du mot de passe"
-          error={
-            mismatch ? 'Les deux mots de passe sont différents.' : undefined
-          }
-          name="confirmation"
-          autoComplete="new-password"
-          placeholder="Saisissez-le une seconde fois"
-          maxLength={128}
-          required
-        />
-        <Button type="submit" size="xl" pending={pending}>
-          Continuer
+    <form
+      ref={form}
+      action={submit}
+      onSubmit={checkConfirmation}
+      className="flex flex-col gap-6"
+    >
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {/* Pour qu'un gestionnaire enregistre le mot de passe avec l'adresse. */}
+      <input
+        type="text"
+        name="username"
+        autoComplete="username"
+        value={invitation.email}
+        readOnly
+        hidden
+      />
+      <PasswordField
+        variant="auth"
+        label="Mot de passe"
+        help="De 12 à 128 caractères."
+        name="password"
+        autoComplete="new-password"
+        placeholder="Choisissez un mot de passe"
+        minLength={12}
+        maxLength={128}
+        required
+        autoFocus
+      />
+      <PasswordField
+        variant="auth"
+        label="Confirmation du mot de passe"
+        error={mismatch ? 'Les deux mots de passe sont différents.' : undefined}
+        name="confirmation"
+        autoComplete="new-password"
+        placeholder="Saisissez-le une seconde fois"
+        maxLength={128}
+        required
+      />
+      <Button type="submit" size="xl" pending={pending}>
+        Continuer
+      </Button>
+      {onBack && (
+        <Button variant="ghost" disabled={pending} onClick={onBack}>
+          Garder mon mot de passe actuel
         </Button>
-        {invitation.hasPassword && (
-          <Button
-            variant="ghost"
-            disabled={pending}
-            onClick={() => setSkipping(true)}
-          >
-            J&apos;ai déjà choisi mon mot de passe
-          </Button>
-        )}
-      </form>
-      {skipping && (
-        <ConfirmModal
-          variant="danger"
-          title="Vous souvenez-vous de votre mot de passe ?"
-          description={SKIP_WARNING}
-          confirmLabel="Passer cette étape"
-          onConfirm={onChosen}
-          onClose={() => setSkipping(false)}
-        />
       )}
-    </>
+    </form>
   );
 }
