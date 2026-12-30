@@ -3,6 +3,7 @@ import { Button, ButtonLink } from '@/components/ui/button';
 import { TextArea } from '@/components/ui/field';
 import { formatNumber } from '@/lib/format-number';
 import type { NextVersion } from './next-versions';
+import { StepTitle } from './step-title';
 
 export interface PolicyDraft {
   /** Vide tant que l'admin n'a pas choisi : rien n'est proposé d'office. */
@@ -77,7 +78,7 @@ export function PolicyForm({
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
       <div>
-        <h1 className="text-page-title">Publier une version</h1>
+        <StepTitle>Publier une version</StepTitle>
         <p className="text-muted">
           Politique de confidentialité en vigueur : version {current}.
         </p>

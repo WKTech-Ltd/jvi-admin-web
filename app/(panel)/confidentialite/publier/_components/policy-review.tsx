@@ -1,0 +1,58 @@
+import { Button } from '@/components/ui/button';
+import { StatusMessage } from '@/components/ui/status-message';
+import type { NextVersion } from './next-versions';
+import type { PolicyDraft } from './policy-form';
+import { StepTitle } from './step-title';
+
+/** Dernière lecture : après « Publier », rien ne s'annule. */
+export function PolicyReview({
+  current,
+  next,
+  draft,
+  onBack,
+  onPublish,
+}: {
+  current: string;
+  next: NextVersion;
+  draft: PolicyDraft;
+  onBack: () => void;
+  onPublish: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <StepTitle>Relisez avant de publier</StepTitle>
+      <StatusMessage tone="warning">
+        Publication immédiate et définitive : elle ne s&apos;annule pas. Un
+        courriel part à chaque utilisateur concerné.
+      </StatusMessage>
+      <dl className="flex flex-col gap-4 [&_dd]:wrap-anywhere [&_dd]:whitespace-pre-line [&_dt]:text-label [&_dt]:text-muted">
+        <div>
+          <dt>Version</dt>
+          <dd>
+            {next.version} : {next.type.toLowerCase()}, après la {current}
+          </dd>
+        </div>
+        <div>
+          <dt>Effet</dt>
+          <dd>{next.effect}</dd>
+        </div>
+        <div>
+          <dt>Ce qui change, en français</dt>
+          <dd lang="fr">{draft.fr.trim()}</dd>
+        </div>
+        <div>
+          <dt>Ce qui change, en anglais</dt>
+          <dd lang="en">{draft.en.trim()}</dd>
+        </div>
+      </dl>
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={onBack}>
+          Corriger
+        </Button>
+        <Button variant="danger" onClick={onPublish}>
+          Publier la version {next.version}
+        </Button>
+      </div>
+    </div>
+  );
+}
