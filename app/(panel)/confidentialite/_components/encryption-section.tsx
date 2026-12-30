@@ -1,6 +1,8 @@
 'use client';
 
 import { ApiContent } from '@/components/api-content';
+import { Badge } from '@/components/ui/badge';
+import { StatusMessage } from '@/components/ui/status-message';
 import { Table } from '@/components/ui/table';
 import type { EncryptionStatus } from '@/lib/api-types';
 import { formatNumber } from '@/lib/format-number';
@@ -17,6 +19,23 @@ const FIELD_LABELS: Record<Field, string> = {
   emotion: 'Émotion détectée',
   pendingExpenses: 'Dépenses à préciser',
 };
+
+/** Visible dès la première valeur en clair, quel que soit son type. */
+function ClearDataAlert({ fields }: Pick<EncryptionStatus, 'fields'>) {
+  const count = Object.values(fields).reduce(
+    (sum, { clear }) => sum + clear,
+    0,
+  );
+  if (!count) return null;
+  return (
+    <div role="alert">
+      <StatusMessage tone="danger">
+        Des données sensibles ne sont pas chiffrées. Valeurs en clair :{' '}
+        {formatNumber(count)}. Prévenez l&apos;équipe technique.
+      </StatusMessage>
+    </div>
+  );
+}
 
 /** Des nombres, jamais de texte ni d'identifiant : rien ne se règle ici. */
 export function EncryptionSection() {
@@ -43,6 +62,7 @@ export function EncryptionSection() {
       <ApiContent result={result}>
         {({ entries, fields }) => (
           <div className="flex flex-col gap-4">
+            <ClearDataAlert fields={fields} />
             <p>Récits enregistrés : {formatNumber(entries)}</p>
             <Table
               caption="Valeurs chiffrées ou en clair, par type de donnée"
@@ -56,7 +76,13 @@ export function EncryptionSection() {
                     {FIELD_LABELS[field as Field] ?? field}
                   </td>
                   <td className="w-1/4">{formatNumber(encrypted)}</td>
-                  <td className="w-1/4">{formatNumber(clear)}</td>
+                  <td className="w-1/4">
+                    {clear ? (
+                      <Badge tone="danger">{formatNumber(clear)}</Badge>
+                    ) : (
+                      0
+                    )}
+                  </td>
                 </tr>
               ))}
             </Table>
