@@ -9,6 +9,14 @@ interface Result<T> {
   error?: ApiError;
 }
 
+/** À donner à `ApiContent`, qui affiche le contenu, l'attente ou l'échec. */
+export interface ApiResult<T> {
+  data?: T;
+  error?: ApiError;
+  loading: boolean;
+  reload: () => void;
+}
+
 /**
  * Les données d'un écran, lues avec la session de l'admin : à l'ouverture, au
  * retour sur la page, quand `path` change et à chaque `reload()`.
@@ -16,7 +24,7 @@ interface Result<T> {
  * Pendant un nouveau chargement, les données précédentes restent là. Après un
  * échec il n'y en a plus : anciennes, elles pourraient tromper.
  */
-export function useApi<T>(path: ApiPath) {
+export function useApi<T>(path: ApiPath): ApiResult<T> {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result<T>>();
 

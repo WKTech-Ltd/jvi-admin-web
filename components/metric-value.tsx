@@ -1,11 +1,10 @@
 import type { MetricStatus } from '@/lib/api-types';
+import { formatNumber } from '@/lib/format-number';
 
 const HIDDEN = {
   suppressed: { label: 'Masqué', reason: 'Trop peu de personnes concernées' },
   pending: { label: 'En attente', reason: 'Données encore incomplètes' },
 };
-
-const formatNumber = (value: number) => value.toLocaleString('fr-FR');
 
 /** Affiche une métrique sans jamais faire passer une valeur absente pour zéro. */
 export function MetricValue({
