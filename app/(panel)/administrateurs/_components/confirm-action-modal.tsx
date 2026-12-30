@@ -2,6 +2,7 @@ import { ConfirmModal } from '@/components/ui/confirm-modal';
 import type { Account } from '@/lib/api-types';
 import {
   type AccountAction,
+  NEEDS_APPROVAL,
   reactivate,
   resendInvitation,
   suspend,
@@ -57,10 +58,16 @@ export function ConfirmActionModal({
 }) {
   const { pending, error, launch } = useAccountAction(onSettled);
   const { description, action, ...texts } = CONFIRMATIONS[type];
+  // Un nouveau code ne change aucun droit : l'API l'envoie sans accord.
+  const needsApproval = account.role === 'access_manager' && type !== 'resend';
   return (
     <ConfirmModal
       {...texts}
-      description={description(account)}
+      description={
+        needsApproval
+          ? `${NEEDS_APPROVAL} ${description(account)}`
+          : description(account)
+      }
       pending={pending}
       error={error}
       onConfirm={() => launch(action(account))}

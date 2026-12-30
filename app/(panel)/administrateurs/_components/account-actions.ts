@@ -10,6 +10,8 @@ export interface AccountAction {
   request: Pick<ApiRequest, 'method' | 'body'>;
   /** Ce que l'admin lit une fois l'action faite. */
   done: string;
+  /** Ce qui reste vrai si l'API attend l'accord d'un autre admin. */
+  unchanged?: string;
   /** Messages plus précis que ceux de `lib/api.ts`, par statut HTTP. */
   errors?: Partial<Record<number, string>>;
   /**
@@ -18,6 +20,14 @@ export interface AccountAction {
    */
   unsent?: string;
 }
+
+/** À dire avant une action sur un compte qui gère les accès. */
+export const NEEDS_APPROVAL =
+  "Un autre gestionnaire d'accès devra d'abord approuver : d'ici là, rien ne change.";
+
+/** L'API ne dit pas à l'avance s'il existe quelqu'un pour approuver. */
+export const MAY_NEED_APPROVAL =
+  "S'il existe un autre gestionnaire d'accès actif, son accord sera demandé : d'ici là, rien ne change.";
 
 export interface Invitation {
   email: string;
@@ -32,6 +42,7 @@ export function invite(invitation: Invitation): AccountAction {
     path: '/v1/admin/accounts/invitations',
     request: { method: 'POST', body: invitation },
     done: `Invitation envoyée à ${email}. Son code est valable 30 minutes.`,
+    unchanged: `L'invitation pour ${email} n'est pas encore partie.`,
     errors: { 409: 'Un compte admin utilise déjà cette adresse.' },
     unsent: `Le courriel pour ${email} n'est pas parti. Si ce compte est dans la liste, ne l'invitez pas à nouveau : utilisez « Renvoyer l'invitation » sur sa ligne.`,
   };
@@ -65,6 +76,7 @@ export function changeRole(
     path: `/v1/admin/accounts/${id}/role`,
     request: { method: 'PATCH', body: { role } },
     done: `« ${name} » a maintenant le rôle « ${ROLES[role].label} ».`,
+    unchanged: `« ${name} » garde son rôle d'ici là.`,
     errors: CHANGED,
   };
 }
@@ -75,6 +87,7 @@ export function suspend({ id, name }: Account): AccountAction {
     path: `/v1/admin/accounts/${id}/status`,
     request: { method: 'PATCH', body: { status: 'suspended' } },
     done: `Le compte « ${name} » est suspendu.`,
+    unchanged: `Le compte « ${name} » n'est pas encore suspendu.`,
     errors: CHANGED,
   };
 }
@@ -85,6 +98,7 @@ export function reactivate({ id, name }: Account): AccountAction {
     path: `/v1/admin/accounts/${id}/status`,
     request: { method: 'PATCH', body: { status: 'active' } },
     done: `Le compte « ${name} » est réactivé.`,
+    unchanged: `Le compte « ${name} » reste suspendu d'ici là.`,
     errors: CHANGED,
   };
 }

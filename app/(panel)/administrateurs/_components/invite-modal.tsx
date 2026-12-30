@@ -5,7 +5,7 @@ import { TextField } from '@/components/ui/field';
 import { Modal } from '@/components/ui/modal';
 import type { AdminRole } from '@/lib/api-types';
 import { ROLES } from '@/lib/roles';
-import { type Invitation, invite } from './account-actions';
+import { type Invitation, invite, MAY_NEED_APPROVAL } from './account-actions';
 import { RoleSelect } from './role-select';
 import { type ActionModalProps, useAccountAction } from './use-account-action';
 
@@ -82,6 +82,9 @@ export function InviteModal({ onClose, onSettled }: ActionModalProps) {
               </dd>
             </div>
           </dl>
+          {invitation.role === 'access_manager' && (
+            <p className="text-label">{MAY_NEED_APPROVAL}</p>
+          )}
           {error && <ErrorMessage>{error}</ErrorMessage>}
         </div>
       </Modal>

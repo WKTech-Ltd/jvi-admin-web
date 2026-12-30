@@ -62,8 +62,10 @@ export function AccountsScreen() {
     <div className="flex flex-col gap-6 p-6">
       <h1 className="text-section">Liste des administrateurs</h1>
       <div role="status" className="empty:-mb-6">
-        {notice?.kind === 'done' && (
-          <StatusMessage>{notice.text}</StatusMessage>
+        {notice && notice.kind !== 'failed' && (
+          <StatusMessage tone={notice.kind === 'done' ? 'success' : 'waiting'}>
+            {notice.text}
+          </StatusMessage>
         )}
       </div>
       {notice?.kind === 'failed' && <ErrorMessage>{notice.text}</ErrorMessage>}

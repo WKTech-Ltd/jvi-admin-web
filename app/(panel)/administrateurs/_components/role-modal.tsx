@@ -3,7 +3,11 @@ import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { Modal } from '@/components/ui/modal';
 import type { Account } from '@/lib/api-types';
-import { changeRole } from './account-actions';
+import {
+  changeRole,
+  MAY_NEED_APPROVAL,
+  NEEDS_APPROVAL,
+} from './account-actions';
 import { RoleSelect } from './role-select';
 import { type ActionModalProps, useAccountAction } from './use-account-action';
 
@@ -53,6 +57,13 @@ export function RoleModal({
     >
       <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
         <RoleSelect value={role} onChange={setRole} />
+        {account.role === 'access_manager' ? (
+          <p className="text-label">{NEEDS_APPROVAL}</p>
+        ) : (
+          role === 'access_manager' && (
+            <p className="text-label">{MAY_NEED_APPROVAL}</p>
+          )
+        )}
         {error && <ErrorMessage>{error}</ErrorMessage>}
       </form>
     </Modal>

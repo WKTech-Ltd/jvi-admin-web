@@ -5,9 +5,13 @@ import { runSensitive } from '@/lib/identity';
 import { callWithSession } from '@/lib/session';
 import type { AccountAction } from './account-actions';
 
+const REQUESTED =
+  "Demande enregistrée : un autre gestionnaire d'accès doit l'approuver.";
+
 /** Résultat à afficher au-dessus de la liste, une fois la modale fermée. */
 export interface Notice {
-  kind: 'done' | 'failed';
+  /** `waiting` : rien n'a changé, un autre admin doit d'abord approuver. */
+  kind: 'done' | 'waiting' | 'failed';
   text: string;
 }
 
@@ -27,10 +31,17 @@ export function useAccountAction(onSettled: ActionModalProps['onSettled']) {
   async function launch(action: AccountAction): Promise<void> {
     setState({ pending: true });
     try {
-      await runSensitive(action.purpose, () =>
+      const change = await runSensitive(action.purpose, () =>
         callWithSession<AccountChange>(action.path, action.request),
       );
-      onSettled({ kind: 'done', text: action.done });
+      onSettled(
+        change.status === 'approval_required'
+          ? {
+              kind: 'waiting',
+              text: `${REQUESTED} ${action.unchanged ?? ''}`,
+            }
+          : { kind: 'done', text: action.done },
+      );
     } catch (failure) {
       const { status, code, message } = failure as ApiError;
       if (status === 503 && action.unsent) {
