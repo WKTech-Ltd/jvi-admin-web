@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { UnderConstruction } from '@/components/under-construction';
+import { AuditScreen } from './_components/audit-screen';
 
 export const metadata: Metadata = { title: "Journal d'audit" };
 
 export default function AuditPage() {
-  return <UnderConstruction title="Journal d'audit" />;
+  return <AuditScreen />;
 }
