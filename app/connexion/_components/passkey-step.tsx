@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { ApiError, callApi } from '@/lib/api';
 import type { Session } from '@/lib/api-types';
-import { HOME_PATHS } from '@/lib/home-paths';
 import { describeFailure } from '@/lib/passkey';
+import { homePath } from '@/lib/screens';
 import { openSession } from '@/lib/session';
 import type { StartedLogin } from './password-step';
 
@@ -40,7 +40,7 @@ export function PasskeyStep({
         },
       });
       openSession(session);
-      router.replace(HOME_PATHS[session.admin.role]);
+      router.replace(homePath(session.admin.role));
       return null;
     } catch (error) {
       const message = describeFailure(error, REFUSED);

@@ -34,9 +34,7 @@ Elle permet aux porteurs du projet et à l'équipe technique de surveiller le se
 | `privacy` | Usage, rétention, chiffrement et politique de confidentialité |
 | `access_manager` | Tous les écrans |
 
-L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API qui autorise ou refuse.
-
-> Côté backend, trois éléments sont encore sur la branche `feat/admin-historique`, pas dans `develop` : l'accès de `access_manager` à tous les écrans, la liste des versions de la politique et la vérification d'intégrité de l'historique. Retirer cette note après la fusion.
+L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API qui autorise ou refuse. Les permissions de chaque rôle sont dans `lib/permissions.ts`, recopiées du backend.
 
 ## Règles à respecter dans le code
 
@@ -47,6 +45,7 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Valeurs masquées** : une valeur `suppressed` concerne trop peu de personnes, une valeur `pending` n'est pas encore complète. L'afficher comme telle, jamais comme zéro, avec `MetricValue` (`components/metric-value.tsx`).
 - **États communs** : `LoadingState`, `EmptyState` et `ErrorState` (`components/ui/states.tsx`), les mêmes sur tous les écrans.
 - **Pages du panel** : toujours dans `app/(panel)/`. Sans session, `SessionGuard` les retire et envoie à `/connexion`. Il n'empêche pas de lire leur code : les données viennent de l'API, jamais du code de la page.
+- **Nouvel écran** : l'ajouter à `lib/screens.ts` avec les permissions des routes qu'il appelle. Le menu, la page « Accès refusé » et la page d'arrivée en découlent. Le `<main>` est déjà dans `PanelShell`.
 - **Appels à l'API** : `callWithSession` (`lib/session.ts`) une fois l'admin connecté, il fournit et renouvelle le jeton ; `callApi` (`lib/api.ts`) pour la connexion et l'invitation. Jamais `fetch` directement. Les types des réponses sont dans `lib/api-types.ts`, recopiés du backend : les mettre à jour avec lui.
 - **Erreurs** : tout échec est une `ApiError`. Afficher son `message`, en français. Pour choisir quoi faire, se fier à `status` et à `code`, jamais aux textes de l'API (`details`).
 
