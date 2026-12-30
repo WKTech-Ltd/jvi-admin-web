@@ -2,11 +2,16 @@
 
 import { useLayoutEffect, useState } from 'react';
 import { ApiContent } from '@/components/api-content';
-import type { ConsentPolicyHistory } from '@/lib/api-types';
+import { ButtonLink } from '@/components/ui/button';
+import type { ApiError } from '@/lib/api';
+import type { ConsentPolicy, ConsentPolicyHistory } from '@/lib/api-types';
+import { runSensitive } from '@/lib/identity';
+import { callWithSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
 import { nextVersions } from './next-versions';
 import { type PolicyDraft, PolicyForm } from './policy-form';
 import { PolicyReview } from './policy-review';
+import { StepTitle } from './step-title';
 
 const PATH = '/v1/admin/privacy/consent-policy';
 const NO_DRAFT: PolicyDraft = {
@@ -20,10 +25,50 @@ export function PublishScreen() {
   const history = useApi<ConsentPolicyHistory>(PATH);
   const [draft, setDraft] = useState(NO_DRAFT);
   const [reviewing, setReviewing] = useState(false);
+  const [error, setError] = useState<string>();
+  /** Numéro de la version que l'admin vient de publier. */
+  const [published, setPublished] = useState<string>();
 
   // Next.js garde les pages quittées : au retour, les textes sont encore là,
   // mais il faut les relire avant de publier.
-  useLayoutEffect(() => () => setReviewing(false), []);
+  useLayoutEffect(
+    () => () => {
+      setReviewing(false);
+      setError(undefined);
+      setPublished(undefined);
+    },
+    [],
+  );
+
+  async function publish() {
+    const { version, fr, en } = draft;
+    setError(undefined);
+    try {
+      await runSensitive(`publier la version ${version}`, () =>
+        callWithSession<ConsentPolicy>(PATH, {
+          method: 'POST',
+          body: { version, changes: { fr: fr.trim(), en: en.trim() } },
+        }),
+      );
+      setDraft(NO_DRAFT);
+      setPublished(version);
+    } catch (failure) {
+      const { code, message } = failure as ApiError;
+      setError(message);
+      // Sans réponse, la version a pu paraître : la liste le dira.
+      if (code !== 'IDENTITY_NOT_CONFIRMED') history.reload();
+    }
+  }
+
+  if (published) {
+    return (
+      <div className="flex max-w-3xl flex-col items-start gap-6 p-6">
+        <StepTitle>La version {published} est en vigueur</StepTitle>
+        <p>Un courriel va partir à chaque utilisateur concerné.</p>
+        <ButtonLink href="/confidentialite">Voir les versions</ButtonLink>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl p-6">
@@ -37,8 +82,12 @@ export function PublishScreen() {
               current={current}
               next={next}
               draft={draft}
-              onBack={() => setReviewing(false)}
-              onPublish={() => {}}
+              error={error}
+              onBack={() => {
+                setError(undefined);
+                setReviewing(false);
+              }}
+              onPublish={publish}
             />
           ) : (
             <PolicyForm

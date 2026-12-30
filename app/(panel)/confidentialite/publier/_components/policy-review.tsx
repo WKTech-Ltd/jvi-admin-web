@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { ErrorMessage } from '@/components/ui/error-message';
 import { StatusMessage } from '@/components/ui/status-message';
 import type { NextVersion } from './next-versions';
 import type { PolicyDraft } from './policy-form';
@@ -9,12 +10,14 @@ export function PolicyReview({
   current,
   next,
   draft,
+  error,
   onBack,
   onPublish,
 }: {
   current: string;
   next: NextVersion;
   draft: PolicyDraft;
+  error?: string;
   onBack: () => void;
   onPublish: () => void;
 }) {
@@ -45,6 +48,7 @@ export function PolicyReview({
           <dd lang="en">{draft.en.trim()}</dd>
         </div>
       </dl>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onBack}>
           Corriger
