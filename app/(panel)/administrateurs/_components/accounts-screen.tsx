@@ -8,17 +8,20 @@ import { ErrorState, LoadingState } from '@/components/ui/states';
 import { StatusMessage } from '@/components/ui/status-message';
 import type { Account, AccountsPage } from '@/lib/api-types';
 import { useApi } from '@/lib/use-api';
-import type { AccountActionType } from './account-buttons';
+import type { ConfirmedActionType } from './account-buttons';
 import { AccountsTable } from './accounts-table';
+import { ConfirmActionModal } from './confirm-action-modal';
 import { InviteModal } from './invite-modal';
-import { ResendModal } from './resend-modal';
+import { RoleModal } from './role-modal';
 import type { Notice } from './use-account-action';
 
 const PAGE_SIZE = 10;
 
 /** La modale ouverte. Un objet, pour distinguer deux ouvertures de suite. */
 type Dialog =
-  { type: 'invite' } | { type: AccountActionType; account: Account };
+  | { type: 'invite' }
+  | { type: 'role'; account: Account }
+  | { type: ConfirmedActionType; account: Account };
 
 export function AccountsScreen() {
   const [page, setPage] = useState(1);
@@ -85,9 +88,12 @@ export function AccountsScreen() {
       ) : (
         <LoadingState />
       )}
-      {dialog?.type === 'invite' && <InviteModal {...modalProps} />}
-      {dialog?.type === 'resend' && (
-        <ResendModal account={dialog.account} {...modalProps} />
+      {dialog?.type === 'invite' ? (
+        <InviteModal {...modalProps} />
+      ) : dialog?.type === 'role' ? (
+        <RoleModal account={dialog.account} {...modalProps} />
+      ) : (
+        dialog && <ConfirmActionModal {...dialog} {...modalProps} />
       )}
     </div>
   );

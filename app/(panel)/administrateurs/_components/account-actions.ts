@@ -1,5 +1,6 @@
 import type { ApiPath, ApiRequest } from '@/lib/api';
 import type { Account, AdminRole } from '@/lib/api-types';
+import { ROLES } from '@/lib/roles';
 
 /** Une action sur un compte : la requête et les textes qui l'accompagnent. */
 export interface AccountAction {
@@ -50,5 +51,40 @@ export function resendInvitation({ id, name, email }: Account): AccountAction {
       404: OUTDATED,
       503: "Le courriel n'est pas parti. Réessayez dans quelques minutes.",
     },
+  };
+}
+
+const CHANGED = { 404: OUTDATED, 409: OUTDATED };
+
+export function changeRole(
+  { id, name }: Account,
+  role: AdminRole,
+): AccountAction {
+  return {
+    purpose: `changer le rôle de « ${name} »`,
+    path: `/v1/admin/accounts/${id}/role`,
+    request: { method: 'PATCH', body: { role } },
+    done: `« ${name} » a maintenant le rôle « ${ROLES[role].label} ».`,
+    errors: CHANGED,
+  };
+}
+
+export function suspend({ id, name }: Account): AccountAction {
+  return {
+    purpose: `suspendre le compte « ${name} »`,
+    path: `/v1/admin/accounts/${id}/status`,
+    request: { method: 'PATCH', body: { status: 'suspended' } },
+    done: `Le compte « ${name} » est suspendu.`,
+    errors: CHANGED,
+  };
+}
+
+export function reactivate({ id, name }: Account): AccountAction {
+  return {
+    purpose: `réactiver le compte « ${name} »`,
+    path: `/v1/admin/accounts/${id}/status`,
+    request: { method: 'PATCH', body: { status: 'active' } },
+    done: `Le compte « ${name} » est réactivé.`,
+    errors: CHANGED,
   };
 }
