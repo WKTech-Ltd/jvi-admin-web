@@ -6,6 +6,18 @@ import type { EncryptionStatus } from '@/lib/api-types';
 import { formatNumber } from '@/lib/format-number';
 import { useApi } from '@/lib/use-api';
 
+type Field = keyof EncryptionStatus['fields'];
+
+const FIELD_LABELS: Record<Field, string> = {
+  title: 'Titre saisi',
+  aiTitle: "Titre proposé par l'IA",
+  content: 'Texte du récit',
+  mood: 'Humeur',
+  tags: 'Étiquettes',
+  emotion: 'Émotion détectée',
+  pendingExpenses: 'Dépenses à préciser',
+};
+
 /** Des nombres, jamais de texte ni d'identifiant : rien ne se règle ici. */
 export function EncryptionSection() {
   const result = useApi<EncryptionStatus>(
@@ -39,7 +51,10 @@ export function EncryptionSection() {
             >
               {Object.entries(fields).map(([field, { encrypted, clear }]) => (
                 <tr key={field}>
-                  <td className="w-1/2">{field}</td>
+                  <td className="w-1/2">
+                    {/* Un type ajouté à l'API sans nous garde son nom. */}
+                    {FIELD_LABELS[field as Field] ?? field}
+                  </td>
                   <td className="w-1/4">{formatNumber(encrypted)}</td>
                   <td className="w-1/4">{formatNumber(clear)}</td>
                 </tr>
