@@ -1,9 +1,11 @@
-import { CircleCheck, Clock } from 'lucide-react';
+import { CircleAlert, CircleCheck, Clock, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 const TONES = {
   success: { Icon: CircleCheck, className: 'border-success text-success' },
   waiting: { Icon: Clock, className: 'border-lavender text-lavender' },
+  warning: { Icon: TriangleAlert, className: 'border-lavender text-lavender' },
+  danger: { Icon: CircleAlert, className: 'border-danger text-danger-text' },
 };
 
 /**
@@ -14,7 +16,11 @@ export function StatusMessage({
   tone = 'success',
   children,
 }: {
-  /** `waiting` : la demande est prise en compte, rien n'a encore changé. */
+  /**
+   * `waiting` : la demande est prise en compte, rien n'a encore changé.
+   * `danger` : l'action a réussi, c'est son résultat qui est mauvais. Pour une
+   * action ratée, `ErrorMessage`.
+   */
   tone?: keyof typeof TONES;
   children: ReactNode;
 }) {
