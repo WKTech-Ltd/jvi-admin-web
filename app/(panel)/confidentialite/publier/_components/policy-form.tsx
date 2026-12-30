@@ -9,6 +9,8 @@ export interface PolicyDraft {
   version: string;
   fr: string;
   en: string;
+  /** L'admin a vérifié que l'application affiche le nouveau texte. */
+  displayed: boolean;
 }
 
 /** Limite de l'API, pour chaque langue. */
@@ -115,6 +117,21 @@ export function PolicyForm({
         value={draft.en}
         onChange={(en) => onChange({ en })}
       />
+      <label className="flex cursor-pointer gap-3">
+        <input
+          type="checkbox"
+          required
+          checked={draft.displayed}
+          onChange={(event) => onChange({ displayed: event.target.checked })}
+          className="mt-0.5 size-4 shrink-0 accent-primary"
+        />
+        <span>
+          L&apos;application affiche déjà le nouveau texte
+          <span className="block text-label text-muted">
+            Sinon, chacun accepterait un texte qu&apos;il n&apos;a pas pu lire.
+          </span>
+        </span>
+      </label>
       <div className="flex justify-end gap-2">
         <ButtonLink href="/confidentialite" variant="ghost">
           Annuler
