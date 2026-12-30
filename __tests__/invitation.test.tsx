@@ -37,6 +37,11 @@ const request = (n: number) => ({
   options: { challenge: `defi-${n}` },
 });
 const creation = (n: number): Reply => ({ status: 201, body: request(n) });
+/** Code bon, mais aucun mot de passe choisi : le cas de tout nouvel invité. */
+const noPassword: Reply = {
+  status: 403,
+  body: { code: 'ADMIN_PASSWORD_REQUIRED', message: 'Choisissez…' },
+};
 const ok: Reply = { status: 200 };
 const refused: Reply = { status: 401, body: { message: 'Code expiré' } };
 const credential = { id: 'passkey-1' } as webauthn.RegistrationResponseJSON;
@@ -105,7 +110,7 @@ afterEach(() => {
 });
 
 test('un invité active son compte puis arrive à la connexion, sans session', async () => {
-  replies = [creation(1), ok, creation(2), ok];
+  replies = [noPassword, ok, creation(2), ok];
   render(<InvitationPage />);
   await sendCode(`  ${CODE}\n`);
   await sendPassword();
@@ -131,7 +136,7 @@ test('un invité active son compte puis arrive à la connexion, sans session', a
 });
 
 test('le code ne passe jamais dans une adresse', async () => {
-  replies = [creation(1), ok, creation(2), ok];
+  replies = [noPassword, ok, creation(2), ok];
   render(<InvitationPage />);
   await sendCode();
   await sendPassword();
@@ -151,7 +156,7 @@ test('un code refusé s’explique et garde l’adresse', async () => {
 });
 
 test('deux mots de passe différents ne partent pas et restent saisis', async () => {
-  replies = [creation(1), ok];
+  replies = [noPassword, ok];
   render(<InvitationPage />);
   await sendCode();
   await sendPassword('un-autre-mot-de-passe');
@@ -167,7 +172,7 @@ test('deux mots de passe différents ne partent pas et restent saisis', async ()
 });
 
 test('le mot de passe doit faire de 12 à 128 caractères', async () => {
-  replies = [creation(1)];
+  replies = [noPassword];
   render(<InvitationPage />);
   await sendCode();
   await title('Choisissez votre mot de passe');
@@ -176,7 +181,7 @@ test('le mot de passe doit faire de 12 à 128 caractères', async () => {
 });
 
 test('un code expiré au mot de passe ramène au début, avec l’adresse', async () => {
-  replies = [creation(1), refused];
+  replies = [noPassword, refused];
   render(<InvitationPage />);
   await sendCode();
   await sendPassword();
@@ -187,7 +192,7 @@ test('un code expiré au mot de passe ramène au début, avec l’adresse', asyn
 });
 
 test('un code expiré à la passkey ramène au début, sans en créer', async () => {
-  replies = [creation(1), ok, refused];
+  replies = [noPassword, ok, refused];
   render(<InvitationPage />);
   await sendCode();
   await sendPassword();
@@ -198,7 +203,7 @@ test('un code expiré à la passkey ramène au début, sans en créer', async ()
 });
 
 test('une passkey annulée se redemande sans nouvel appel ni mot de passe', async () => {
-  replies = [creation(1), ok, creation(2), ok];
+  replies = [noPassword, ok, creation(2), ok];
   startRegistration.mockRejectedValueOnce(cancelled);
   render(<InvitationPage />);
   await sendCode();
@@ -213,7 +218,7 @@ test('une passkey annulée se redemande sans nouvel appel ni mot de passe', asyn
 
 test('sans réponse à l’enregistrement, l’API est consultée avant toute autre passkey', async () => {
   // La première a été enregistrée : la remplacer bloquerait le compte.
-  replies = [creation(1), ok, creation(2), 'coupe', refused];
+  replies = [noPassword, ok, creation(2), 'coupe', refused];
   render(<InvitationPage />);
   await sendCode();
   await sendPassword();
@@ -227,13 +232,31 @@ test('sans réponse à l’enregistrement, l’API est consultée avant toute au
 });
 
 test('trop d’essais à la passkey : l’étape est gardée', async () => {
-  replies = [creation(1), ok, { status: 429 }];
+  replies = [noPassword, ok, { status: 429 }];
   render(<InvitationPage />);
   await sendCode();
   await sendPassword();
   await click('Créer ma passkey');
   expect(await alertText()).toMatch(/^Trop d'essais/);
   await title('Créez votre passkey');
+});
+
+test('sans mot de passe enregistré, l’étape ne peut pas être passée', async () => {
+  replies = [noPassword];
+  render(<InvitationPage />);
+  await sendCode();
+  await title('Choisissez votre mot de passe');
+  expect(
+    screen.queryByRole('button', { name: "J'ai déjà choisi mon mot de passe" }),
+  ).toBeNull();
+});
+
+test('un autre refus 403 ne vaut pas un code accepté', async () => {
+  replies = [{ status: 403 }];
+  render(<InvitationPage />);
+  await sendCode();
+  expect(await alertText()).toMatch(/^Vos droits/);
+  await title('Activez votre compte');
 });
 
 test('mot de passe déjà choisi, ou premier admin : la passkey seulement', async () => {
@@ -252,7 +275,7 @@ test('passer le mot de passe demande de confirmer, conséquence à l’appui', a
   await sendCode();
   await click("J'ai déjà choisi mon mot de passe");
   expect(screen.getByRole('dialog').textContent).toContain(
-    'votre compte serait bloqué pour toujours',
+    'un mot de passe oublié ne peut pas être réinitialisé',
   );
   await click('Annuler');
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -260,7 +283,7 @@ test('passer le mot de passe demande de confirmer, conséquence à l’appui', a
 });
 
 test('l’admin est prévenu que sa passkey est unique', async () => {
-  replies = [creation(1), ok];
+  replies = [noPassword, ok];
   render(<InvitationPage />);
   await sendCode();
   await sendPassword();
@@ -269,7 +292,7 @@ test('l’admin est prévenu que sa passkey est unique', async () => {
 });
 
 test('quitter la page efface le code, saisi ou accepté', async () => {
-  replies = [creation(1)];
+  replies = [noPassword];
   const route = (mode: 'visible' | 'hidden') => (
     <Activity mode={mode}>
       <InvitationPage />

@@ -2,7 +2,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
 import { TextField } from '@/components/ui/field';
-import { callApi } from '@/lib/api';
+import { ApiError, callApi } from '@/lib/api';
 import { describeFailure } from '@/lib/passkey';
 import { useClearedForm } from '@/lib/use-cleared-form';
 
@@ -10,6 +10,8 @@ import { useClearedForm } from '@/lib/use-cleared-form';
 export interface Invitation {
   email: string;
   code: string;
+  /** Mot de passe choisi lors d'une visite précédente, ou premier admin. */
+  hasPassword: boolean;
 }
 
 /** L'API répond la même chose dans tous ces cas. */
@@ -37,6 +39,7 @@ export function CodeStep({
       const email = String(fields.get('email'));
       // Copié depuis le courriel, le code arrive souvent avec des espaces.
       const code = String(fields.get('code')).trim();
+      let hasPassword = true;
       try {
         // Seule route qui vérifie le code sans rien changer au compte : mieux
         // vaut un refus ici qu'après le choix du mot de passe.
@@ -44,11 +47,17 @@ export function CodeStep({
           method: 'POST',
           body: { email, bootstrapToken: code },
         });
-        onAccepted({ email, code });
-        return {};
       } catch (error) {
-        return { email, error: describeFailure(error, CODE_REFUSED) };
+        // Le code est bon : il reste seulement à choisir le mot de passe.
+        const accepted =
+          error instanceof ApiError && error.code === 'ADMIN_PASSWORD_REQUIRED';
+        if (!accepted) {
+          return { email, error: describeFailure(error, CODE_REFUSED) };
+        }
+        hasPassword = false;
       }
+      onAccepted({ email, code, hasPassword });
+      return {};
     },
     { email },
   );
