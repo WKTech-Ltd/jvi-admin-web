@@ -9,9 +9,11 @@ export type AccountActionType = 'role' | ConfirmedActionType;
 /** Les actions que l'API accepte pour ce compte, d'après son statut. */
 export function AccountButtons({
   account: { name, status, mfaEnabled },
+  disabled,
   onAction,
 }: {
   account: Account;
+  disabled: boolean;
   onAction: (type: AccountActionType) => void;
 }) {
   // Sans passkey, le compte n'a jamais servi : seul un nouveau code l'ouvrira.
@@ -22,6 +24,7 @@ export function AccountButtons({
       {!neverActivated && (
         <Button
           size="sm"
+          disabled={disabled}
           aria-label={`Modifier le rôle de ${name}`}
           onClick={() => onAction('role')}
         >
@@ -33,6 +36,7 @@ export function AccountButtons({
         <Button
           variant="secondary"
           size="sm"
+          disabled={disabled}
           aria-label={`Renvoyer l'invitation de ${name}`}
           onClick={() => onAction('resend')}
         >
@@ -43,6 +47,7 @@ export function AccountButtons({
         <Button
           variant="danger"
           size="sm"
+          disabled={disabled}
           aria-label={`Suspendre ${name}`}
           onClick={() => onAction('suspend')}
         >
@@ -54,6 +59,7 @@ export function AccountButtons({
         <Button
           variant="secondary"
           size="sm"
+          disabled={disabled}
           aria-label={`Réactiver ${name}`}
           onClick={() => onAction('reactivate')}
         >

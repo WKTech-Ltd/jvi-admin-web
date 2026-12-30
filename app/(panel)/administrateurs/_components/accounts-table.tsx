@@ -3,6 +3,7 @@ import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Table } from '@/components/ui/table';
 import type { Account, AccountStatus } from '@/lib/api-types';
 import { formatDateTime } from '@/lib/format-date';
+import { useAdmin } from '@/lib/session';
 import { AccountButtons, type AccountActionType } from './account-buttons';
 
 const STATUSES: Record<AccountStatus, { label: string; tone: BadgeTone }> = {
@@ -27,12 +28,14 @@ export function AccountsTable({
   accounts: Account[];
   onAction: (type: AccountActionType, account: Account) => void;
 }) {
+  const admin = useAdmin();
   return (
     <Table caption="Administrateurs" hideCaption columns={COLUMNS}>
       {accounts.map((account) => (
         <tr key={account.id}>
           <td>
             {account.name}
+            {account.id === admin?.id && ' (vous)'}
             <span className="block text-help text-muted">{account.email}</span>
           </td>
           <td className="whitespace-nowrap">
@@ -52,6 +55,8 @@ export function AccountsTable({
           <td>
             <AccountButtons
               account={account}
+              // L'API refuse à chacun de modifier son propre compte.
+              disabled={account.id === admin?.id}
               onAction={(type) => onAction(type, account)}
             />
           </td>
