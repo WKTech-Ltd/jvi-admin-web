@@ -6,6 +6,7 @@ import { formatDays } from '@/lib/format-date';
 import { useApi } from '@/lib/use-api';
 import { UsageChart } from './usage-chart';
 import { USAGE_METRICS } from './usage-metrics';
+import { UsageTable } from './usage-table';
 
 /** Aucun total : l'API n'en donne pas, il trahirait les valeurs masquées. */
 export function UsageSection() {
@@ -43,6 +44,7 @@ export function UsageSection() {
               <span className="size-3 shrink-0 rounded-sm bg-surface-3" />
               Zone grise : valeur masquée ou en attente, et non zéro.
             </p>
+            <UsageTable periods={periods} />
           </div>
         )}
       </ApiContent>
