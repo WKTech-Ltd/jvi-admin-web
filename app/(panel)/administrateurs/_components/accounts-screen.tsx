@@ -10,12 +10,15 @@ import type { Account, AccountsPage } from '@/lib/api-types';
 import { useApi } from '@/lib/use-api';
 import type { ConfirmedActionType } from './account-buttons';
 import { AccountsTable } from './accounts-table';
+import { ApprovalsSection } from './approvals-section';
 import { ConfirmActionModal } from './confirm-action-modal';
 import { InviteModal } from './invite-modal';
 import { RoleModal } from './role-modal';
 import type { Notice } from './use-account-action';
+import { useApprovals } from './use-approvals';
 
 const PAGE_SIZE = 10;
+const APPROVALS_ID = 'demandes';
 
 /** La modale ouverte. Un objet, pour distinguer deux ouvertures de suite. */
 type Dialog =
@@ -28,6 +31,7 @@ export function AccountsScreen() {
   const list = useApi<AccountsPage>(
     `/v1/admin/accounts?page=${page}&limit=${PAGE_SIZE}`,
   );
+  const approvals = useApprovals();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
@@ -56,6 +60,7 @@ export function AccountsScreen() {
     onClose: () => setDialog((opened) => (opened === dialog ? null : opened)),
     onSettled: (result?: Notice) => {
       list.reload();
+      approvals.reload();
       if (!result) return;
       setNotice(result);
       modalProps.onClose();
@@ -103,6 +108,7 @@ export function AccountsScreen() {
           </div>
         )}
       </ApiContent>
+      <ApprovalsSection id={APPROVALS_ID} approvals={approvals} />
       {dialog?.type === 'invite' ? (
         <InviteModal {...modalProps} />
       ) : dialog?.type === 'role' ? (

@@ -26,12 +26,15 @@ export interface ApiResult<T> {
  *
  * Pendant un nouveau chargement, les données précédentes restent là. Après un
  * échec il n'y en a plus : anciennes, elles pourraient tromper.
+ *
+ * Avec `null`, rien n'est lu : pour des données qui ne servent pas toujours.
  */
-export function useApi<T>(path: ApiPath): ApiResult<T> {
+export function useApi<T>(path: ApiPath | null): ApiResult<T> {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result<T>>();
 
   useEffect(() => {
+    if (!path) return;
     // Une réponse en retard ne doit pas remplacer celle d'une autre page.
     let current = true;
     const receive = (outcome: Omit<Result<T>, 'path' | 'attempt'>) => {
@@ -50,7 +53,8 @@ export function useApi<T>(path: ApiPath): ApiResult<T> {
     data: result?.data,
     receivedAt: result?.receivedAt,
     error: result?.error,
-    loading: result?.path !== path || result.attempt !== attempt,
+    loading:
+      path !== null && (result?.path !== path || result.attempt !== attempt),
     reload: () => setAttempt((count) => count + 1),
   };
 }
