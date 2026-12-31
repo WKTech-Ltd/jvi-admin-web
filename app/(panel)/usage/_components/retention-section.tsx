@@ -1,6 +1,7 @@
 'use client';
 
 import { ApiContent } from '@/components/api-content';
+import { ExportButton } from '@/components/export-button';
 import { MetricValue } from '@/components/metric-value';
 import { Meter } from '@/components/ui/meter';
 import { EmptyState } from '@/components/ui/states';
@@ -55,12 +56,20 @@ export function RetentionSection() {
         {({ definition, j7, j30 }) =>
           j7.length ? (
             <div className="flex flex-col gap-4">
-              {/* L'API ne compte que ce jour-là (`definition.windows`). */}
-              <p>
-                Sur tous les comptes créés un même mois, la part de ceux qui ont
-                ajouté un récit le 7e jour, ou le 30e jour, après leur
-                inscription.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                {/* L'API ne compte que ce jour-là (`definition.windows`). */}
+                <p>
+                  Sur tous les comptes créés un même mois, la part de ceux qui
+                  ont ajouté un récit le 7e jour, ou le 30e jour, après leur
+                  inscription.
+                </p>
+                <ExportButton
+                  path="/v1/admin/privacy/retention/export"
+                  fileName={`fidelite-${report.receivedAt?.slice(0, 10)}.csv`}
+                >
+                  Exporter la fidélité (CSV)
+                </ExportButton>
+              </div>
               <Table
                 caption={definition.label}
                 columns={[
@@ -93,6 +102,11 @@ export function RetentionSection() {
                   Masqué : moins de {definition.minimumCohortSize} comptes créés
                   ce mois-là. En attente : tous les comptes du mois n&apos;ont
                   pas encore atteint ce jour.
+                </p>
+                {/* Pas de taux global ici : seule l'API sait quels mois compter. */}
+                <p>
+                  Le taux de tous les mois réunis est dans l&apos;export, sans
+                  les mois masqués.
                 </p>
               </div>
             </div>
