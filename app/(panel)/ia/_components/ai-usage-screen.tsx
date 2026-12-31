@@ -6,6 +6,7 @@ import type { AiUsageReport } from '@/lib/api-types';
 import { useApi } from '@/lib/use-api';
 import { AverageCosts } from './average-costs';
 import { BudgetCard } from './budget-card';
+import { LatencyCard } from './latency-card';
 import { Overruns } from './overruns';
 import { ServicesTable } from './services-table';
 
@@ -27,13 +28,21 @@ export function AiUsageScreen() {
             <Overruns report={data} />
             <div className="grid gap-4 lg:grid-cols-3">
               <BudgetCard report={data} />
+              <LatencyCard
+                title="Analyse des récits"
+                latency={data.latency.extraction}
+              />
+              <LatencyCard
+                title="Restitutions"
+                latency={data.latency.restitution}
+              />
             </div>
             {data.suppressed && (
               <p className="text-label text-muted">
                 « Masqué » : certains chiffres concernent trop peu de personnes.
                 Aucun coût n&apos;est alors détaillé, car une soustraction
                 redonnerait les chiffres masqués. Le total, le budget et les
-                temps restent exacts.
+                temps restent affichés.
               </p>
             )}
             {data.byUsage.length ? (

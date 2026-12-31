@@ -11,6 +11,11 @@ const PERCENT = new Intl.NumberFormat('fr-FR', {
   style: 'percent',
   maximumFractionDigits: 1,
 });
+const SECONDS = new Intl.NumberFormat('fr-FR', {
+  style: 'unit',
+  unit: 'second',
+  maximumFractionDigits: 2,
+});
 
 /** « 12 500 », avec l'espace insécable du français. */
 export function formatNumber(value: number): string {
@@ -25,4 +30,9 @@ export function formatEuros(value: number): string {
 /** Une part de 1 : « 64,8 % » pour 0,648. */
 export function formatPercent(ratio: number): string {
   return PERCENT.format(ratio);
+}
+
+/** Une durée de l'API, en millisecondes : « 2,1 s ». */
+export function formatSeconds(milliseconds: number): string {
+  return SECONDS.format(milliseconds / 1000);
 }
