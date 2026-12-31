@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { ME } from './data';
+import { expect, PASSWORD, passwordField, test } from './test';
 
 test('sans session, une page du panel mène à la connexion', async ({
   page,
@@ -8,4 +9,21 @@ test('sans session, une page du panel mène à la connexion', async ({
   await expect(
     page.getByRole('button', { name: 'Se connecter' }),
   ).toBeVisible();
+});
+
+test('un mot de passe refusé garde l’adresse, pas le mot de passe', async ({
+  page,
+  api,
+}) => {
+  api.reply('POST /v1/admin/auth/login/password', {}, 401);
+  await page.goto('/connexion');
+  const email = page.getByRole('textbox', { name: 'Adresse e-mail' });
+  const password = passwordField(page, 'Mot de passe');
+  await email.fill(ME.email);
+  await password.fill(PASSWORD);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+
+  await expect(page.getByText('Connexion refusée')).toBeVisible();
+  await expect(email).toHaveValue(ME.email);
+  await expect(password).toHaveValue('');
 });

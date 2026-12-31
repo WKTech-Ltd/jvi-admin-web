@@ -1,8 +1,7 @@
 import { defineConfig } from '@playwright/test';
+import { API_URL } from './e2e/fake-api';
 
 const CI = Boolean(process.env.CI);
-/** `.invalid` ne mène nulle part : aucun test ne peut toucher un vrai serveur. */
-const API_URL = 'http://api.invalid';
 const ORIGIN = 'http://localhost:5174';
 
 export default defineConfig({
