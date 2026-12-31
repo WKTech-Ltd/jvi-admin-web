@@ -1,11 +1,13 @@
 'use client';
 
 import { ApiContent } from '@/components/api-content';
+import { EmptyState } from '@/components/ui/states';
 import type { AiUsageReport } from '@/lib/api-types';
 import { useApi } from '@/lib/use-api';
 import { AverageCosts } from './average-costs';
 import { BudgetCard } from './budget-card';
 import { Overruns } from './overruns';
+import { ServicesTable } from './services-table';
 
 export function AiUsageScreen() {
   const report = useApi<AiUsageReport>('/v1/admin/ai-usage');
@@ -34,7 +36,14 @@ export function AiUsageScreen() {
                 temps restent exacts.
               </p>
             )}
-            <AverageCosts report={data} />
+            {data.byUsage.length ? (
+              <>
+                <AverageCosts report={data} />
+                <ServicesTable report={data} />
+              </>
+            ) : (
+              <EmptyState>Aucun appel à l&apos;IA sur ce mois.</EmptyState>
+            )}
           </div>
         )}
       </ApiContent>
