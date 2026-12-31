@@ -4,12 +4,18 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // Pas de robots.txt bloquant : les moteurs ne liraient plus cette consigne.
+  // La CSP est dans `proxy.ts` : elle change à chaque requête.
   headers() {
     return [
       {
         source: '/:path*',
-        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+        headers: [
+          // Pas de robots.txt bloquant : les moteurs ne liraient plus cette
+          // consigne.
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+        ],
       },
     ];
   },
