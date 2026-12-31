@@ -32,6 +32,8 @@ export interface ServicePart {
   key: string;
   name: string;
   state: PartState;
+  /** Absente si la partie travaille sans file, comme les courriels. */
+  queue?: QueueHealth;
 }
 
 /** Les problèmes d'abord, ce qui fonctionne à la fin. */
@@ -53,12 +55,13 @@ function queueState({ status, failed }: QueueHealth): PartState {
  */
 export function serviceParts(status: MonitoringStatus): ServicePart[] {
   const dependencies: Record<string, HealthStatus> = status.dependencies;
-  const queues: Record<string, QueueHealth> = status.queues;
+  const queues: Record<string, QueueHealth | undefined> = status.queues;
   const modules: Record<string, HealthStatus> = status.modules;
 
   function stateOf(key: string): PartState {
     if (dependencies[key]) return dependencies[key] === 'up' ? 'up' : 'silent';
-    const state = queues[key] ? queueState(queues[key]) : 'up';
+    const queue = queues[key];
+    const state = queue ? queueState(queue) : 'up';
     if (state !== 'up') return state;
     if (modules[key] === 'down') return 'unstable';
     // Les erreurs sont comptées dans Redis : sans lui, l'API répond `up`.
@@ -73,6 +76,7 @@ export function serviceParts(status: MonitoringStatus): ServicePart[] {
       key,
       name: NAMES[key as PartKey] ?? key,
       state: stateOf(key),
+      queue: queues[key],
     }))
     .sort((a, b) => rank(a) - rank(b));
 }
