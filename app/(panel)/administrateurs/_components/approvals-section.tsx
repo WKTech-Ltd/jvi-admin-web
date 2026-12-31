@@ -7,6 +7,7 @@ export function ApprovalsSection({
   id,
   approvals: { requests, accounts },
 }: {
+  /** Pour y mener depuis le haut de l'écran. */
   id: string;
   approvals: ReturnType<typeof useApprovals>;
 }) {

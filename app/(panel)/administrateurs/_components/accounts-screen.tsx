@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ApiContent } from '@/components/api-content';
 import { Button } from '@/components/ui/button';
@@ -71,7 +72,16 @@ export function AccountsScreen() {
 
   return (
     <div className="flex flex-col gap-6 p-6">
-      <h1 className="text-section">Liste des administrateurs</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6">
+        <h1 className="text-section">Liste des administrateurs</h1>
+        {approvals.total > 0 && (
+          <Link href={`#${APPROVALS_ID}`} className="text-lavender underline">
+            {approvals.total === 1
+              ? '1 demande en attente'
+              : `${approvals.total} demandes en attente`}
+          </Link>
+        )}
+      </div>
       <div ref={noticeRef} className={`scroll-m-6 ${notice ? '' : '-mb-6'}`}>
         <div role="status">
           {notice && notice.kind !== 'failed' && (
