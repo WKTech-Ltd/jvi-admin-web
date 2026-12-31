@@ -9,8 +9,8 @@ const COLUMNS = [
   'Appels',
   'Échecs',
   'Coût connu',
-  'Durée de la moitié',
-  'Durée de 95 %',
+  '50 % en moins de',
+  '95 % en moins de',
 ];
 
 /** Une ligne par usage et par modèle. Les durées ne sont jamais masquées. */

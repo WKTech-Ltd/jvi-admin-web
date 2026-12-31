@@ -38,11 +38,13 @@ export function LatencyCard({
           <Badge tone={slow ? 'danger' : 'success'}>
             {slow ? 'Trop lent' : 'Dans les temps'}
           </Badge>
-          <p className="text-muted">
-            La moitié des appels durent {formatSeconds(p50Ms)} ou moins. Appels
-            de plus de {formatSeconds(thresholdMs)} :{' '}
-            <MetricValue status={status} value={overThreshold} />
-          </p>
+          <div className="text-muted">
+            <p>La moitié des appels durent {formatSeconds(p50Ms)} ou moins.</p>
+            <p>
+              Appels de plus de {formatSeconds(thresholdMs)} :{' '}
+              <MetricValue status={status} value={overThreshold} />
+            </p>
+          </div>
         </div>
       )}
     </Card>

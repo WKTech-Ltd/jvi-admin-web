@@ -198,7 +198,7 @@ test('un mois normal : la dépense, le budget et les temps, sans alerte', async 
   expect(spending).toMatch(/40,00 €61,5 % du budget de 65,00 €/);
   expect(spending).toMatch(/Dans le budget$/);
   expect(await card('Analyse des récits')).toMatch(
-    /^Analyse des récits2,1 s.*pour 3 s viséesDans les temps.*0,9 s ou moins\. Appels de plus de 3 s : 3$/,
+    /^Analyse des récits2,1 s.*pour 3 s viséesDans les temps.*0,9 s ou moins\.Appels de plus de 3 s : 3$/,
   );
   expect(await card('Restitutions')).toMatch(/6,2 s.*10 s.*Dans les temps/);
   expect(screen.queryByRole('alert')).toBeNull();
