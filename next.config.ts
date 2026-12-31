@@ -20,6 +20,16 @@ const nextConfig: NextConfig = {
             value:
               'publickey-credentials-get=(self), publickey-credentials-create=(self), camera=(), microphone=(), geolocation=()',
           },
+          // Pas en développement : le navigateur l'appliquerait pendant un an à
+          // tous les projets ouverts sur localhost en HTTPS.
+          ...(process.env.NODE_ENV === 'production'
+            ? [
+                {
+                  key: 'Strict-Transport-Security',
+                  value: 'max-age=31536000',
+                },
+              ]
+            : []),
         ],
       },
     ];
