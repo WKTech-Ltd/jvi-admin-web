@@ -9,7 +9,7 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { scale } from '@/app/(panel)/usage/_components/scale';
 import { periodError } from '@/app/(panel)/usage/_components/usage-filters';
-import UsagePage from '@/app/(panel)/usage/page';
+import { UsageSection } from '@/app/(panel)/usage/_components/usage-section';
 import type { MetricStatus, UsageReport } from '@/lib/api-types';
 import { logOut, openSession } from '@/lib/session';
 
@@ -143,7 +143,7 @@ const columns = (section: HTMLElement) =>
   [...section.querySelectorAll('[data-status]')] as HTMLElement[];
 
 test('chaque graphique annonce sa dernière période terminée', async () => {
-  render(<UsagePage />);
+  render(<UsageSection />);
   // Celle en cours est en attente ; la précédente, masquée, est dite telle.
   expect(clean((await chart('Récits écrits')).textContent)).toMatch(
     /^Récits écritsMasqué : Trop peu de personnes concernées21–27 déc\. 2026/,
@@ -151,7 +151,7 @@ test('chaque graphique annonce sa dernière période terminée', async () => {
 });
 
 test('survoler une colonne donne sa valeur et ses dates', async () => {
-  render(<UsagePage />);
+  render(<UsageSection />);
   const section = await chart('Récits écrits');
   fireEvent.mouseEnter(columns(section)[0]);
   expect(clean(section.textContent)).toMatch(
@@ -160,7 +160,7 @@ test('survoler une colonne donne sa valeur et ses dates', async () => {
 });
 
 test('une valeur absente laisse un trou, un zéro reste dessiné', async () => {
-  render(<UsagePage />);
+  render(<UsageSection />);
   const bars = (section: HTMLElement) =>
     columns(section).map(
       ({ dataset, firstElementChild }) =>
@@ -181,7 +181,7 @@ test('une valeur absente laisse un trou, un zéro reste dessiné', async () => {
 });
 
 test('le tableau reprend tout, sans jamais écrire zéro pour une absence', async () => {
-  render(<UsagePage />);
+  render(<UsageSection />);
   await screen.findByText('Voir les chiffres en tableau');
   const [, ...rows] = screen.getAllByRole('row', { hidden: true });
   const masked = 'Masqué : Trop peu de personnes concernées';
@@ -201,7 +201,7 @@ test('le tableau reprend tout, sans jamais écrire zéro pour une absence', asyn
 });
 
 test("la définition d'un utilisateur actif est celle de l'API", async () => {
-  render(<UsagePage />);
+  render(<UsageSection />);
   const term = await screen.findByText('Utilisateur actif');
   expect(term.nextElementSibling?.textContent).toBe(
     report.definition.activeUser,
@@ -210,7 +210,7 @@ test("la définition d'un utilisateur actif est celle de l'API", async () => {
 });
 
 test('la période choisie part avec « Afficher », pas avant', async () => {
-  render(<UsagePage />);
+  render(<UsageSection />);
   await chart('Récits écrits');
   fireEvent.change(screen.getByLabelText('Vue'), { target: { value: 'day' } });
   fireEvent.change(screen.getByLabelText('Du'), {
@@ -228,7 +228,7 @@ test('la période choisie part avec « Afficher », pas avant', async () => {
 });
 
 test("une période trop longue est refusée sans appeler l'API", async () => {
-  render(<UsagePage />);
+  render(<UsageSection />);
   await chart('Récits écrits');
   fireEvent.change(screen.getByLabelText('Vue'), { target: { value: 'day' } });
   fireEvent.change(screen.getByLabelText('Du'), {
@@ -260,7 +260,7 @@ test("les limites de période sont celles de l'API, en semaines entières", () =
 });
 
 test("l'export porte sur la période affichée et garde ses accents", async () => {
-  render(<UsagePage />);
+  render(<UsageSection />);
   fireEvent.click(
     await screen.findByRole('button', { name: "Exporter l'usage (CSV)" }),
   );
@@ -278,7 +278,7 @@ test("l'export porte sur la période affichée et garde ses accents", async () =
 
 test("un export refusé le dit, sans rien enregistrer ni cacher l'écran", async () => {
   exportFails = true;
-  render(<UsagePage />);
+  render(<UsageSection />);
   fireEvent.click(
     await screen.findByRole('button', { name: "Exporter l'usage (CSV)" }),
   );
