@@ -67,8 +67,17 @@ export function resendInvitation({ id, name, email }: Account): AccountAction {
 
 const CHANGED = { 404: OUTDATED, 409: OUTDATED };
 
+/** Assez pour agir sur un compte et le nommer. */
+type Target = Pick<Account, 'id' | 'name'>;
+
+export const suspensionEffect = (name: string) =>
+  `Les sessions de « ${name} » se fermeront et la connexion lui sera refusée.`;
+
+export const reactivationEffect = (name: string) =>
+  `« ${name} » pourra de nouveau se connecter, avec le même mot de passe et la même passkey.`;
+
 export function changeRole(
-  { id, name }: Account,
+  { id, name }: Target,
   role: AdminRole,
 ): AccountAction {
   return {
@@ -81,7 +90,7 @@ export function changeRole(
   };
 }
 
-export function suspend({ id, name }: Account): AccountAction {
+export function suspend({ id, name }: Target): AccountAction {
   return {
     purpose: `suspendre le compte « ${name} »`,
     path: `/v1/admin/accounts/${id}/status`,
@@ -92,7 +101,7 @@ export function suspend({ id, name }: Account): AccountAction {
   };
 }
 
-export function reactivate({ id, name }: Account): AccountAction {
+export function reactivate({ id, name }: Target): AccountAction {
   return {
     purpose: `réactiver le compte « ${name} »`,
     path: `/v1/admin/accounts/${id}/status`,

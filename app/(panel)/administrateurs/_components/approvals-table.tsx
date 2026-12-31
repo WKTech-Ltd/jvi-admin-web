@@ -1,9 +1,11 @@
 import { RoleBadge } from '@/components/role-badge';
+import { Button } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
 import type { Account, PendingAction } from '@/lib/api-types';
 import { formatDateTime } from '@/lib/format-date';
 import { useAdmin } from '@/lib/session';
-import { describeRequest } from './approval-requests';
+import { type ApprovalRequest, describeRequest } from './approval-requests';
+import type { DecisionType } from './decision-modal';
 import { StatusBadge } from './status-badge';
 
 const COLUMNS = [
@@ -17,9 +19,11 @@ const COLUMNS = [
 export function ApprovalsTable({
   actions,
   accounts,
+  onDecide,
 }: {
   actions: PendingAction[];
   accounts: Account[];
+  onDecide: (type: DecisionType, request: ApprovalRequest) => void;
 }) {
   const admin = useAdmin();
   const requests = actions.map((action) => describeRequest(action, accounts));
@@ -47,14 +51,47 @@ export function ApprovalsTable({
           </td>
           <td>
             {/* L'API refuse à chacun de décider de sa propre demande. */}
-            {request.authorId === admin?.id && (
+            {request.authorId === admin?.id ? (
               <span className="text-muted">
                 En attente d&apos;un autre gestionnaire d&apos;accès
               </span>
+            ) : (
+              <DecisionButtons
+                subject={`${request.label}, ${request.target.name}`}
+                onDecide={(type) => onDecide(type, request)}
+              />
             )}
           </td>
         </tr>
       ))}
     </Table>
+  );
+}
+
+function DecisionButtons({
+  subject,
+  onDecide,
+}: {
+  subject: string;
+  onDecide: (type: DecisionType) => void;
+}) {
+  return (
+    <div className="flex gap-2 whitespace-nowrap">
+      <Button
+        size="sm"
+        aria-label={`Approuver : ${subject}`}
+        onClick={() => onDecide('approve')}
+      >
+        Approuver
+      </Button>
+      <Button
+        variant="danger"
+        size="sm"
+        aria-label={`Rejeter : ${subject}`}
+        onClick={() => onDecide('reject')}
+      >
+        Rejeter
+      </Button>
+    </div>
   );
 }

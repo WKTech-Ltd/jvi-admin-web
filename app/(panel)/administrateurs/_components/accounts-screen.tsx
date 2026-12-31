@@ -11,8 +11,10 @@ import type { Account, AccountsPage } from '@/lib/api-types';
 import { useApi } from '@/lib/use-api';
 import type { ConfirmedActionType } from './account-buttons';
 import { AccountsTable } from './accounts-table';
+import type { ApprovalRequest } from './approval-requests';
 import { ApprovalsSection } from './approvals-section';
 import { ConfirmActionModal } from './confirm-action-modal';
+import { DecisionModal, type DecisionType } from './decision-modal';
 import { InviteModal } from './invite-modal';
 import { RoleModal } from './role-modal';
 import type { Notice } from './use-account-action';
@@ -25,7 +27,8 @@ const APPROVALS_ID = 'demandes';
 type Dialog =
   | { type: 'invite' }
   | { type: 'role'; account: Account }
-  | { type: ConfirmedActionType; account: Account };
+  | { type: ConfirmedActionType; account: Account }
+  | { type: DecisionType; request: ApprovalRequest };
 
 export function AccountsScreen() {
   const [page, setPage] = useState(1);
@@ -118,11 +121,17 @@ export function AccountsScreen() {
           </div>
         )}
       </ApiContent>
-      <ApprovalsSection id={APPROVALS_ID} approvals={approvals} />
+      <ApprovalsSection
+        id={APPROVALS_ID}
+        approvals={approvals}
+        onDecide={(type, request) => open({ type, request })}
+      />
       {dialog?.type === 'invite' ? (
         <InviteModal {...modalProps} />
       ) : dialog?.type === 'role' ? (
         <RoleModal account={dialog.account} {...modalProps} />
+      ) : dialog && 'request' in dialog ? (
+        <DecisionModal {...dialog} {...modalProps} />
       ) : (
         dialog && <ConfirmActionModal {...dialog} {...modalProps} />
       )}

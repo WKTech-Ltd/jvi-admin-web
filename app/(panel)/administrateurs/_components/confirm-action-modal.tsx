@@ -4,8 +4,10 @@ import {
   type AccountAction,
   NEEDS_APPROVAL,
   reactivate,
+  reactivationEffect,
   resendInvitation,
   suspend,
+  suspensionEffect,
 } from './account-actions';
 import type { ConfirmedActionType } from './account-buttons';
 import { type ActionModalProps, useAccountAction } from './use-account-action';
@@ -32,15 +34,14 @@ const CONFIRMATIONS: Record<ConfirmedActionType, Confirmation> = {
     description: ({ name, status }) =>
       status === 'invited'
         ? `L'invitation de « ${name} » ne permettra plus d'ouvrir le compte. Vous pourrez en renvoyer une.`
-        : `Les sessions de « ${name} » se fermeront et la connexion lui sera refusée. Vous pourrez réactiver le compte.`,
+        : `${suspensionEffect(name)} Vous pourrez réactiver le compte.`,
     confirmLabel: 'Suspendre',
     variant: 'danger',
     action: suspend,
   },
   reactivate: {
     title: 'Réactiver ce compte ?',
-    description: ({ name }) =>
-      `« ${name} » pourra de nouveau se connecter, avec le même mot de passe et la même passkey.`,
+    description: ({ name }) => reactivationEffect(name),
     confirmLabel: 'Réactiver',
     action: reactivate,
   },
