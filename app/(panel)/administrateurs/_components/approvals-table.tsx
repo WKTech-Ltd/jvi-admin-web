@@ -6,7 +6,13 @@ import { useAdmin } from '@/lib/session';
 import { describeRequest } from './approval-requests';
 import { StatusBadge } from './status-badge';
 
-const COLUMNS = ['Demande', 'Compte visé', 'Rôle ou statut', 'Demandée par'];
+const COLUMNS = [
+  'Demande',
+  'Compte visé',
+  'Rôle ou statut',
+  'Demandée par',
+  'Décision',
+];
 
 export function ApprovalsTable({
   actions,
@@ -38,6 +44,14 @@ export function ApprovalsTable({
             <span className="block text-help whitespace-nowrap text-muted">
               {formatDateTime(request.createdAt)}
             </span>
+          </td>
+          <td>
+            {/* L'API refuse à chacun de décider de sa propre demande. */}
+            {request.authorId === admin?.id && (
+              <span className="text-muted">
+                En attente d&apos;un autre gestionnaire d&apos;accès
+              </span>
+            )}
           </td>
         </tr>
       ))}
