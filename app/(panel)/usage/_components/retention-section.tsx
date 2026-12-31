@@ -7,21 +7,32 @@ import { EmptyState } from '@/components/ui/states';
 import { Table } from '@/components/ui/table';
 import type { RetentionMetric, RetentionReport } from '@/lib/api-types';
 import { formatMonth } from '@/lib/format-date';
-import { formatPercent } from '@/lib/format-number';
+import { formatNumber, formatPercent } from '@/lib/format-number';
 import { useApi } from '@/lib/use-api';
 
+/** Le taux avec ses comptes : 50 % de 6 comptes n'est pas 50 % de 600. */
 function ReturnRate({
-  metric: { status, retentionRatePercent },
+  metric: { status, retentionRatePercent, returnedAccounts, eligibleAccounts },
 }: {
   metric: RetentionMetric;
 }) {
   return (
     <div className="flex max-w-80 min-w-44 flex-col gap-1">
-      <MetricValue
-        status={status}
-        value={retentionRatePercent}
-        format={(percent) => formatPercent(percent / 100)}
-      />
+      <span>
+        <MetricValue
+          status={status}
+          value={retentionRatePercent}
+          format={(percent) => formatPercent(percent / 100)}
+        />
+        {returnedAccounts !== null && eligibleAccounts !== null && (
+          <span className="text-label text-muted">
+            {' '}
+            ({formatNumber(returnedAccounts)}{' '}
+            {returnedAccounts > 1 ? 'comptes' : 'compte'} sur{' '}
+            {formatNumber(eligibleAccounts)})
+          </span>
+        )}
+      </span>
       {retentionRatePercent !== null && (
         <Meter ratio={retentionRatePercent / 100} />
       )}
