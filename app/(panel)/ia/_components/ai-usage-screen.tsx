@@ -14,6 +14,7 @@ import { MonthSelect } from './month-select';
 import { availableMonths } from './months';
 import { Overruns } from './overruns';
 import { ServicesTable } from './services-table';
+import { UsagesTable } from './usages-table';
 
 /** Le mois choisi est dans l'adresse ; un mois que l'API refuserait, ignoré. */
 export function AiUsageScreen() {
@@ -77,6 +78,7 @@ export function AiUsageScreen() {
               <>
                 <AverageCosts report={data} />
                 <ServicesTable report={data} />
+                <UsagesTable report={data} />
               </>
             ) : (
               <EmptyState>Aucun appel à l&apos;IA sur ce mois.</EmptyState>
