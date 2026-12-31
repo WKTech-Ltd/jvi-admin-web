@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { UnderConstruction } from '@/components/under-construction';
+import { AiUsageScreen } from './_components/ai-usage-screen';
 
 export const metadata: Metadata = { title: 'Métriques IA' };
 
 export default function AiUsagePage() {
-  return <UnderConstruction title="Métriques IA" />;
+  return <AiUsageScreen />;
 }
