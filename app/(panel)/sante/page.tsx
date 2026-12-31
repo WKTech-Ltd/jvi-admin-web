@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { UnderConstruction } from '@/components/under-construction';
+import { HealthScreen } from './_components/health-screen';
 
 export const metadata: Metadata = { title: 'Santé du service' };
 
 export default function HealthPage() {
-  return <UnderConstruction title="Santé du service" />;
+  return <HealthScreen />;
 }
