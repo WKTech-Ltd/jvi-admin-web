@@ -21,6 +21,13 @@ export async function fillLogin(page: Page) {
   await expect(page.getByRole('navigation', { name: 'Écrans' })).toBeVisible();
 }
 
+/** L'écran a tout reçu de l'API, sans échec. */
+export async function expectLoaded(page: Page) {
+  const loading = page.getByText('Chargement…').filter({ visible: true });
+  await expect(loading).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Réessayer' })).toHaveCount(0);
+}
+
 interface Fixtures {
   api: FakeApi;
   device: Awaited<ReturnType<typeof connectDevice>>;

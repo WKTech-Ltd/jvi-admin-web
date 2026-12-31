@@ -41,3 +41,27 @@ test('le mot de passe puis la passkey ouvrent le premier écran', async ({
     'POST /v1/admin/auth/login/webauthn',
   ]);
 });
+
+test('une fois déconnecté, « Précédent » ne remontre rien', async ({
+  page,
+  logIn,
+}) => {
+  await logIn();
+  await page.getByRole('link', { name: "Journal d'audit" }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Historique des actions' }),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL('/connexion');
+  await page.goBack();
+  await expect(page).toHaveURL('/connexion');
+  // Même caché : Next.js garde dans la page les écrans quittés.
+  await expect(page.getByText(ME.name, { exact: true })).toHaveCount(0);
+});
+
+test('recharger la page ferme la session', async ({ page, logIn }) => {
+  await logIn();
+  await page.reload();
+  await expect(page).toHaveURL('/connexion');
+});
