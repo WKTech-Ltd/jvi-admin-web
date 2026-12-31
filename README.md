@@ -4,7 +4,7 @@ Interface web d'administration de JVI (Journal de Vie Intelligent), l'applicatio
 
 Elle permet aux porteurs du projet et à l'équipe technique de surveiller le service, de suivre des métriques agrégées, de publier la politique de confidentialité et de gérer les comptes administrateurs. Elle ne parle qu'à l'API d'administration de [jvi-backend](https://github.com/WKTech-Ltd/jvi-backend) (`/v1/admin/*`).
 
-> **État : en construction.** La connexion, l'invitation, l'écran Administrateurs (sans les demandes à approuver), le journal d'audit, l'écran Confidentialité, publication d'une version comprise, la santé du service, les métriques IA et l'usage sont développés. Il manque la rétention, prévue sur l'écran de l'usage.
+> **État : en construction.** La connexion, l'invitation, l'écran Administrateurs, le journal d'audit, l'écran Confidentialité, publication d'une version comprise, la santé du service, les métriques IA, l'usage et la fidélité sont développés. Il manque les demandes à approuver de l'écran Administrateurs et la mise en ligne.
 
 ## Ce que l'interface ne fait pas
 
@@ -55,6 +55,7 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Demandes à approuver** : une réponse `approval_required` veut dire que rien n'a encore changé. Ne jamais l'annoncer comme faite : `StatusMessage` a un ton `waiting` pour elle.
 - **Coût de l'IA** : un coût inconnu n'est jamais zéro, l'écran compte ces appels à part. Dès qu'une valeur est masquée, l'API ne détaille plus aucun coût : le total, le budget et les durées restent. `months.ts` ne propose que les mois que l'API accepte ; ses 90 jours sont recopiés de `RETENTION_DAYS` du backend. Une durée est comparée à son seuil sur 95 % des appels, comme dans la recette du pilote.
 - **Usage** : ne calculer aucun total, il trahirait les valeurs masquées. Dans un graphique, une valeur absente est une zone grise, un vrai zéro un trait sur l'axe. Les limites de période (53 semaines, ou 13 par jour) sont recopiées de `MAX_USAGE_WEEKS` du backend dans `usage-filters.ts`. Rien ne part avant « Afficher » : l'API note chaque lecture.
+- **Fidélité** (rétention) : garder l'intitulé de l'API, qui rappelle que les comptes supprimés n'y sont pas. Un compte est « revenu » s'il a ajouté un récit le 7e jour après l'inscription (ou le 30e), et ce jour-là seulement : ne pas écrire « depuis 7 jours ». Ne calculer aucun taux global, il est dans l'export.
 - **Exports CSV** : `ExportButton` (`components/export-button.tsx`), qui envoie le jeton dans l'en-tête ; un simple lien serait refusé. Lire la réponse avec l'option `file` de `callApi` : un passage par du texte perdrait le BOM, et Excel abîmerait les accents.
 - **Erreurs** : tout échec est une `ApiError`. Afficher son `message`, en français. Pour choisir quoi faire, se fier à `status` et à `code`, jamais aux textes de l'API (`details`).
 
