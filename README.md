@@ -100,6 +100,7 @@ D'après le guide [Project structure](https://nextjs.org/docs/app/getting-starte
 | `components/` | Composants partagés qui connaissent l'API (rôles, métriques) |
 | `lib/` | Fonctions sans affichage : appels à l'API, session, formats |
 | `__tests__/` | Tests unitaires |
+| `e2e/` | Tests des parcours, dans un vrai navigateur |
 
 Fichiers en `kebab-case`, composants en `PascalCase`, exports nommés sauf pour les fichiers spéciaux de Next.js. `'use client'` se place au point d'entrée (l'écran), pas dans chaque composant.
 
@@ -116,10 +117,21 @@ Fichiers en `kebab-case`, composants en `PascalCase`, exports nommés sauf pour 
 | `npm run typecheck` | Génère les types des routes, puis vérifie TypeScript |
 | `npm test` | Tests unitaires (Vitest) |
 | `npm run test:watch` | Tests relancés à chaque modification |
+| `npm run test:e2e` | Tests des parcours (Playwright), sur un build de production |
+
+## Tests des parcours
+
+`npm run test:e2e` fait un build, le sert sur le port 5174, puis joue dans Chrome la connexion, l'invitation, une action sensible, la publication d'une version et le menu de chaque rôle. Chrome doit être installé. Ces tests ne sont pas dans le hook de commit : ils durent environ une minute.
+
+- **Aucun serveur** : `e2e/fake-api.ts` répond à la place de l'API, avec les données inventées de `e2e/data.ts`. Un appel sans réponse prévue fait échouer le test. Le build garde cette fausse adresse : relancer `npm run build` avant `npm start`.
+- **Passkey** : `e2e/device.ts` branche l'authentificateur virtuel de Chromium. Le navigateur applique donc nos en-têtes de sécurité, et toute erreur en console fait échouer le test.
+- **Écrans quittés** : Next.js les garde, cachés, dans la page. Utiliser `getByRole`, qui les ignore, ou `.filter({ visible: true })`.
+- **Accessibilité** : axe contrôle chaque écran de `lib/screens.ts`. Un nouvel écran l'est donc aussi : ajouter ses lectures à `e2e/data.ts` et sa ligne à `e2e/menu.spec.ts`. Seule exception, le texte blanc sur l'orange de la maquette (3,3:1 au lieu de 4,5:1).
+- **Un échec** : `npx playwright show-trace <trace.zip>` le rejoue étape par étape. La trace est dans `test-results/`, ou jointe au job `e2e` en CI.
 
 ## Technologies
 
-Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Lucide (icônes), Vitest et Testing Library.
+Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Lucide (icônes), Vitest et Testing Library, Playwright et axe.
 
 Cette version de Next.js diffère des précédentes : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'écrire du code.
 
@@ -139,6 +151,7 @@ Mêmes règles que le backend :
 |---|---|
 | `quality` | Lint, formatage, types, tests |
 | `build` | Build de production |
+| `e2e` | Parcours dans Chrome et accessibilité de chaque écran, API simulée |
 | `security` | Secrets dans l'historique (gitleaks), vulnérabilités `high` et `critical` des dépendances de production |
 
 ## Documentation liée
