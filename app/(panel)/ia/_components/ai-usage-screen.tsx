@@ -3,6 +3,7 @@
 import { ApiContent } from '@/components/api-content';
 import type { AiUsageReport } from '@/lib/api-types';
 import { useApi } from '@/lib/use-api';
+import { AverageCosts } from './average-costs';
 import { BudgetCard } from './budget-card';
 import { Overruns } from './overruns';
 
@@ -25,6 +26,15 @@ export function AiUsageScreen() {
             <div className="grid gap-4 lg:grid-cols-3">
               <BudgetCard report={data} />
             </div>
+            {data.suppressed && (
+              <p className="text-label text-muted">
+                « Masqué » : certains chiffres concernent trop peu de personnes.
+                Aucun coût n&apos;est alors détaillé, car une soustraction
+                redonnerait les chiffres masqués. Le total, le budget et les
+                temps restent exacts.
+              </p>
+            )}
+            <AverageCosts report={data} />
           </div>
         )}
       </ApiContent>
