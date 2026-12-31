@@ -34,6 +34,10 @@ export interface ServicePart {
   state: PartState;
 }
 
+/** Les problèmes d'abord, ce qui fonctionne à la fin. */
+const rank = ({ state }: ServicePart) =>
+  state === 'up' ? 2 : state === 'unknown' ? 1 : 0;
+
 /** Une file qui n'a pas répondu arrive `down`, sans aucun échec. */
 function queueState({ status, failed }: QueueHealth): PartState {
   if (status === 'up') return 'up';
@@ -43,6 +47,9 @@ function queueState({ status, failed }: QueueHealth): PartState {
 /**
  * Une partie par nom de l'API : la file et le module qui portent le même nom
  * font le même travail. Un nom ajouté à l'API sans nous garde son code.
+ *
+ * À rang égal, l'ordre de l'API reste : la base et Redis, dont tout dépend,
+ * passent en premier.
  */
 export function serviceParts(status: MonitoringStatus): ServicePart[] {
   const dependencies: Record<string, HealthStatus> = status.dependencies;
@@ -61,9 +68,11 @@ export function serviceParts(status: MonitoringStatus): ServicePart[] {
   const keys = new Set(
     [dependencies, queues, modules].flatMap((group) => Object.keys(group)),
   );
-  return [...keys].map((key) => ({
-    key,
-    name: NAMES[key as PartKey] ?? key,
-    state: stateOf(key),
-  }));
+  return [...keys]
+    .map((key) => ({
+      key,
+      name: NAMES[key as PartKey] ?? key,
+      state: stateOf(key),
+    }))
+    .sort((a, b) => rank(a) - rank(b));
 }
