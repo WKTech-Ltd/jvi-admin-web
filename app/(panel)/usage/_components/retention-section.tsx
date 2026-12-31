@@ -55,6 +55,12 @@ export function RetentionSection() {
         {({ definition, j7, j30 }) =>
           j7.length ? (
             <div className="flex flex-col gap-4">
+              {/* L'API ne compte que ce jour-là (`definition.windows`). */}
+              <p>
+                Sur tous les comptes créés un même mois, la part de ceux qui ont
+                ajouté un récit le 7e jour, ou le 30e jour, après leur
+                inscription.
+              </p>
               <Table
                 caption={definition.label}
                 columns={[
@@ -77,6 +83,18 @@ export function RetentionSection() {
                   </tr>
                 ))}
               </Table>
+              <div className="flex flex-col gap-1 text-muted">
+                <p>
+                  Seul ce jour compte : un récit ajouté la veille ou le
+                  lendemain n&apos;entre pas dans le taux.
+                </p>
+                <p>{definition.population}</p>
+                <p>
+                  Masqué : moins de {definition.minimumCohortSize} comptes créés
+                  ce mois-là. En attente : tous les comptes du mois n&apos;ont
+                  pas encore atteint ce jour.
+                </p>
+              </div>
             </div>
           ) : (
             <EmptyState>Aucun compte créé pour l&apos;instant.</EmptyState>
