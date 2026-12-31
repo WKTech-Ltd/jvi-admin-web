@@ -27,3 +27,17 @@ test('un mot de passe refusé garde l’adresse, pas le mot de passe', async ({
   await expect(email).toHaveValue(ME.email);
   await expect(password).toHaveValue('');
 });
+
+test('le mot de passe puis la passkey ouvrent le premier écran', async ({
+  page,
+  logIn,
+  api,
+}) => {
+  await logIn('access_manager');
+  await expect(page).toHaveURL('/administrateurs');
+  await expect(page.getByRole('cell', { name: 'Awa' }).first()).toBeVisible();
+  expect(api.writes.map(({ route }) => route)).toEqual([
+    'POST /v1/admin/auth/login/password',
+    'POST /v1/admin/auth/login/webauthn',
+  ]);
+});
