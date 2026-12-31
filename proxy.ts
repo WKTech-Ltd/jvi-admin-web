@@ -23,6 +23,8 @@ function contentSecurityPolicy(nonce: string): string {
     // Les formulaires passent par React. Envoyé par le navigateur, un mot de
     // passe finirait dans l'adresse.
     "form-action 'none'",
+    // Affiché dans une autre page, le panel pourrait faire cliquer à l'aveugle.
+    "frame-ancestors 'none'",
   ].join('; ');
 }
 
