@@ -4,6 +4,7 @@ import { ApiContent } from '@/components/api-content';
 import type { AiUsageReport } from '@/lib/api-types';
 import { useApi } from '@/lib/use-api';
 import { BudgetCard } from './budget-card';
+import { Overruns } from './overruns';
 
 export function AiUsageScreen() {
   const report = useApi<AiUsageReport>('/v1/admin/ai-usage');
@@ -20,6 +21,7 @@ export function AiUsageScreen() {
       <ApiContent result={report}>
         {(data) => (
           <div className="flex flex-col gap-8">
+            <Overruns report={data} />
             <div className="grid gap-4 lg:grid-cols-3">
               <BudgetCard report={data} />
             </div>
