@@ -15,7 +15,8 @@ export function Table({
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto">
+    // `relative` : sans lui, les textes `sr-only` des cellules élargiraient la page.
+    <div className="relative overflow-x-auto">
       <table className="w-full text-left text-cell">
         <caption
           className={hideCaption ? 'sr-only' : 'px-4 text-left text-section'}
