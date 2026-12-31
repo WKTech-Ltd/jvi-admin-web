@@ -52,6 +52,7 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Actions de l'historique** : leurs noms sont dans `audit-labels.ts`. Une action ajoutée à `AuditAction` demande le sien, sinon la vérification des types échoue ; à l'écran, une action inconnue garde son code.
 - **Publier la politique** : `/confidentialite/publier`. Une publication ne s'annule pas : ne jamais l'essayer sur la vraie base. La lancer avec `runSensitive`, après une relecture ; tout échec garde les textes et relit la version en vigueur.
 - **Demandes à approuver** : une réponse `approval_required` veut dire que rien n'a encore changé. Ne jamais l'annoncer comme faite : `StatusMessage` a un ton `waiting` pour elle.
+- **Coût de l'IA** : un coût inconnu n'est jamais zéro, l'écran compte ces appels à part. Dès qu'une valeur est masquée, l'API ne détaille plus aucun coût : le total, le budget et les durées restent. `months.ts` ne propose que les mois que l'API accepte ; ses 90 jours sont recopiés de `RETENTION_DAYS` du backend. Une durée est comparée à son seuil sur 95 % des appels, comme dans la recette du pilote.
 - **Erreurs** : tout échec est une `ApiError`. Afficher son `message`, en français. Pour choisir quoi faire, se fier à `status` et à `code`, jamais aux textes de l'API (`details`).
 
 ## Démarrage
