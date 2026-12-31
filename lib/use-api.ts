@@ -6,12 +6,15 @@ interface Result<T> {
   path: ApiPath;
   attempt: number;
   data?: T;
+  receivedAt?: string;
   error?: ApiError;
 }
 
 /** À donner à `ApiContent`, qui affiche le contenu, l'attente ou l'échec. */
 export interface ApiResult<T> {
   data?: T;
+  /** Quand `data` est arrivée, pour un écran où une lecture vieillit vite. */
+  receivedAt?: string;
   error?: ApiError;
   loading: boolean;
   reload: () => void;
@@ -31,11 +34,11 @@ export function useApi<T>(path: ApiPath): ApiResult<T> {
   useEffect(() => {
     // Une réponse en retard ne doit pas remplacer celle d'une autre page.
     let current = true;
-    const receive = (outcome: Pick<Result<T>, 'data' | 'error'>) => {
+    const receive = (outcome: Omit<Result<T>, 'path' | 'attempt'>) => {
       if (current) setResult({ path, attempt, ...outcome });
     };
     callWithSession<T>(path).then(
-      (data) => receive({ data }),
+      (data) => receive({ data, receivedAt: new Date().toISOString() }),
       (error: ApiError) => receive({ error }),
     );
     return () => {
@@ -45,6 +48,7 @@ export function useApi<T>(path: ApiPath): ApiResult<T> {
 
   return {
     data: result?.data,
+    receivedAt: result?.receivedAt,
     error: result?.error,
     loading: result?.path !== path || result.attempt !== attempt,
     reload: () => setAttempt((count) => count + 1),

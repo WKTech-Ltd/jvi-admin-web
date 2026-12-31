@@ -4,7 +4,7 @@ Interface web d'administration de JVI (Journal de Vie Intelligent), l'applicatio
 
 Elle permet aux porteurs du projet et à l'équipe technique de surveiller le service, de suivre des métriques agrégées, de publier la politique de confidentialité et de gérer les comptes administrateurs. Elle ne parle qu'à l'API d'administration de [jvi-backend](https://github.com/WKTech-Ltd/jvi-backend) (`/v1/admin/*`).
 
-> **État : en construction.** La connexion, l'invitation, l'écran Administrateurs (sans les demandes à approuver), le journal d'audit et l'écran Confidentialité, publication d'une version comprise, sont développés. Les autres écrans affichent une page provisoire.
+> **État : en construction.** La connexion, l'invitation, l'écran Administrateurs (sans les demandes à approuver), le journal d'audit, l'écran Confidentialité, publication d'une version comprise, et la santé du service sont développés. Les autres écrans affichent une page provisoire.
 
 ## Ce que l'interface ne fait pas
 
@@ -47,7 +47,8 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Pages du panel** : toujours dans `app/(panel)/`. Sans session, `SessionGuard` les retire et envoie à `/connexion`. Il n'empêche pas de lire leur code : les données viennent de l'API, jamais du code de la page.
 - **Nouvel écran** : l'ajouter à `lib/screens.ts` avec les permissions des routes qu'il appelle. Le menu, la page « Accès refusé » et la page d'arrivée en découlent. Le `<main>` est déjà dans `PanelShell`.
 - **Appels à l'API** : `callWithSession` (`lib/session.ts`) une fois l'admin connecté, il fournit et renouvelle le jeton ; `callApi` (`lib/api.ts`) pour la connexion et l'invitation. Jamais `fetch` directement. Les types des réponses sont dans `lib/api-types.ts`, recopiés du backend : les mettre à jour avec lui.
-- **Données d'un écran** : les lire avec `useApi` (`lib/use-api.ts`), qui gère le chargement, l'échec et le retour sur une page gardée, et les afficher avec `ApiContent` (`components/api-content.tsx`). Deux blocs indépendants lisent chacun les leurs : l'échec de l'un laisse l'autre visible. Après une action, appeler son `reload()`.
+- **Données d'un écran** : les lire avec `useApi` (`lib/use-api.ts`), qui gère le chargement, l'échec et le retour sur une page gardée, et les afficher avec `ApiContent` (`components/api-content.tsx`). Deux blocs indépendants lisent chacun les leurs : l'échec de l'un laisse l'autre visible. Après une action, appeler son `reload()`. `receivedAt` donne l'heure de la lecture, et `errorText` remplace le message d'échec quand l'écran peut en dire plus.
+- **Santé du service** : jamais d'actualisation automatique, l'API note chaque lecture dans l'historique. Une file `down` sans aucun échec n'a pas répondu : ses compteurs à zéro s'affichent « Inconnu ». Sans Neo4j ou sans Redis, la route elle-même répond par une erreur : l'écran l'annonce comme une panne. Une partie ajoutée à `MonitoringStatus` demande son nom dans `service-parts.ts`.
 - **Filtres d'un écran** : les garder dans l'adresse, avec `useSearchParams` pour les lire et `window.history.pushState` pour les changer, comme dans `use-audit-events.ts`. Rien ne part avant « Filtrer » : l'API note chaque lecture de l'historique.
 - **Actions de l'historique** : leurs noms sont dans `audit-labels.ts`. Une action ajoutée à `AuditAction` demande le sien, sinon la vérification des types échoue ; à l'écran, une action inconnue garde son code.
 - **Publier la politique** : `/confidentialite/publier`. Une publication ne s'annule pas : ne jamais l'essayer sur la vraie base. La lancer avec `runSensitive`, après une relecture ; tout échec garde les textes et relit la version en vigueur.
