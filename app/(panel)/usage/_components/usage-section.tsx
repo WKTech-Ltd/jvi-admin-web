@@ -5,6 +5,7 @@ import type { UsageReport } from '@/lib/api-types';
 import { formatDays } from '@/lib/format-date';
 import { useApi } from '@/lib/use-api';
 import { UsageChart } from './usage-chart';
+import { UsageDefinitions } from './usage-definitions';
 import { toQuery, type UsageFilters, useUsageFilters } from './usage-filters';
 import { UsageForm } from './usage-form';
 import { USAGE_METRICS } from './usage-metrics';
@@ -56,6 +57,7 @@ export function UsageSection() {
               Zone grise : valeur masquée ou en attente, et non zéro.
             </p>
             <UsageTable periods={periods} />
+            <UsageDefinitions definition={definition} />
           </div>
         )}
       </ApiContent>
