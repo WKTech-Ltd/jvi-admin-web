@@ -84,6 +84,8 @@ export interface ApiRequest {
   body?: object;
   /** Jeton d'accès, envoyé dans un en-tête. Ne jamais le mettre dans l'adresse. */
   token?: string;
+  /** Vrai pour un export : la réponse est un fichier, rendu en `Blob`. */
+  file?: boolean;
 }
 
 /**
@@ -96,7 +98,7 @@ export interface ApiRequest {
  */
 export async function callApi<T = unknown>(
   path: ApiPath,
-  { method = 'GET', body, token }: ApiRequest = {},
+  { method = 'GET', body, token, file }: ApiRequest = {},
 ): Promise<T> {
   const request: RequestInit = {
     method,
@@ -114,6 +116,8 @@ export async function callApi<T = unknown>(
   let text: string;
   try {
     response = await fetch(API_URL + path, request);
+    // `text()` retirerait le BOM, sans lequel Excel abîme les accents.
+    if (file && response.ok) return (await response.blob()) as T;
     text = await response.text();
   } catch (error) {
     // Cause non reprise : le navigateur l'écrit déjà en console.
