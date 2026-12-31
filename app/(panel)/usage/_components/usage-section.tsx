@@ -5,18 +5,29 @@ import type { UsageReport } from '@/lib/api-types';
 import { formatDays } from '@/lib/format-date';
 import { useApi } from '@/lib/use-api';
 import { UsageChart } from './usage-chart';
+import { toQuery, type UsageFilters, useUsageFilters } from './usage-filters';
+import { UsageForm } from './usage-form';
 import { USAGE_METRICS } from './usage-metrics';
 import { UsageTable } from './usage-table';
 
 /** Aucun total : l'API n'en donne pas, il trahirait les valeurs masquées. */
 export function UsageSection() {
-  const report = useApi<UsageReport>('/v1/admin/privacy/usage');
+  const { filters, query } = useUsageFilters();
+  const report = useApi<UsageReport>(`/v1/admin/privacy/usage?${query}`);
+
+  const show = (filters: UsageFilters) => {
+    const next = toQuery(filters);
+    // Même période : l'adresse ne change pas, mais les chiffres ont pu changer.
+    if (next === query) return report.reload();
+    window.history.pushState(null, '', `?${next}`);
+  };
 
   return (
     <section aria-labelledby="usage" className="flex flex-col gap-4 text-label">
       <h2 id="usage" className="text-setting">
         Usage
       </h2>
+      <UsageForm filters={filters} query={query} onShow={show} />
       <ApiContent result={report}>
         {({ definition, periods }) => (
           <div className="flex flex-col gap-4">
