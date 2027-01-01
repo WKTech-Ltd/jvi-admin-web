@@ -4,7 +4,7 @@ import { expect, expectLoaded, test } from './test';
 /** Le menu de chaque rôle, avec le titre de l'écran que chaque lien ouvre. */
 const MENUS: Record<AdminRole, [link: string, title: string][]> = {
   operations: [
-    ['Santé du service', 'État du service'],
+    ['Santé du service', 'Santé du service'],
     ['Métriques IA', "Coût et rapidité de l'IA"],
   ],
   privacy: [
@@ -15,7 +15,7 @@ const MENUS: Record<AdminRole, [link: string, title: string][]> = {
     ['Administrateurs', 'Liste des administrateurs'],
     ["Journal d'audit", 'Historique des actions'],
     ['Confidentialité', 'Confidentialité'],
-    ['Santé du service', 'État du service'],
+    ['Santé du service', 'Santé du service'],
     ['Métriques IA', "Coût et rapidité de l'IA"],
     ['Usage et fidélité', 'Usage et fidélité'],
   ],

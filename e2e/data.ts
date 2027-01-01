@@ -168,7 +168,7 @@ const monitoring: MonitoringStatus = {
     transcription: idle,
     emotion: idle,
     expense: idle,
-    story: { ...idle, waiting: 1250, failed: 14 },
+    story: { ...idle, status: 'down', waiting: 1250, failed: 14 },
     notification: { ...idle, status: 'down' },
     embedding: idle,
     transaction: idle,

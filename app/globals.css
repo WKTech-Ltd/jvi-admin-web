@@ -36,6 +36,11 @@
   --color-disabled: #898a8d;
   --color-lavender: #cbbdf6;
 
+  /* Jauges et gravité d'un problème (écran Santé) */
+  --color-gauge-up: #00d660;
+  --color-gauge-down: #ff003c;
+  --color-severity-medium: #cfa324;
+
   /* Rôles administrateur : la puce, puis le libellé quand il est plus foncé */
   --color-role-access: #a08ef9;
   --color-role-privacy: #9de9cc;
