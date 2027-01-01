@@ -4,7 +4,7 @@ Interface web d'administration de JVI (Journal de Vie Intelligent), l'applicatio
 
 Elle permet aux porteurs du projet et à l'équipe technique de surveiller le service, de suivre des métriques agrégées, de publier la politique de confidentialité et de gérer les comptes administrateurs. Elle ne parle qu'à l'API d'administration de [jvi-backend](https://github.com/WKTech-Ltd/jvi-backend) (`/v1/admin/*`).
 
-> **État : en construction.** La connexion, l'invitation, l'écran Administrateurs, le journal d'audit, l'écran Confidentialité, publication d'une version comprise, la santé du service, les métriques IA, l'usage et la fidélité sont développés. Il manque les demandes à approuver de l'écran Administrateurs et la mise en ligne.
+> **État : en construction.** La connexion, l'invitation, l'écran Administrateurs, demandes à approuver comprises, le journal d'audit, l'écran Confidentialité, publication d'une version comprise, la santé du service, les métriques IA, l'usage et la fidélité sont développés. Il manque la mise en ligne.
 
 ## Ce que l'interface ne fait pas
 
@@ -52,7 +52,7 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Filtres d'un écran** : les garder dans l'adresse, avec `useSearchParams` pour les lire et `window.history.pushState` pour les changer, comme dans `use-audit-events.ts`. Rien ne part avant « Filtrer » : l'API note chaque lecture de l'historique.
 - **Actions de l'historique** : leurs noms sont dans `audit-labels.ts`. Une action ajoutée à `AuditAction` demande le sien, sinon la vérification des types échoue ; à l'écran, une action inconnue garde son code.
 - **Publier la politique** : `/confidentialite/publier`. Une publication ne s'annule pas : ne jamais l'essayer sur la vraie base. La lancer avec `runSensitive`, après une relecture ; tout échec garde les textes et relit la version en vigueur.
-- **Demandes à approuver** : une réponse `approval_required` veut dire que rien n'a encore changé. Ne jamais l'annoncer comme faite : `StatusMessage` a un ton `waiting` pour elle.
+- **Demandes à approuver** : une réponse `approval_required` veut dire que rien n'a encore changé. Ne jamais l'annoncer comme faite : `StatusMessage` a un ton `waiting` pour elle. Les demandes en attente sont sur l'écran Administrateurs : l'API n'en donne que les identifiants, les noms viennent de la liste des comptes, lue seulement s'il y a une demande. Personne ne décide de sa propre demande, ni pour l'approuver ni pour la retirer. L'API répond par le même `409` à plusieurs causes : `approval-requests.ts` donne celles qui sont possibles pour chaque type.
 - **Coût de l'IA** : un coût inconnu n'est jamais zéro, l'écran compte ces appels à part. Dès qu'une valeur est masquée, l'API ne détaille plus aucun coût : le total, le budget et les durées restent. `months.ts` ne propose que les mois que l'API accepte ; ses 90 jours sont recopiés de `RETENTION_DAYS` du backend. Une durée est comparée à son seuil sur 95 % des appels, comme dans la recette du pilote.
 - **Usage** : ne calculer aucun total, il trahirait les valeurs masquées. Dans un graphique, une valeur absente est une zone grise, un vrai zéro un trait sur l'axe. Les limites de période (53 semaines, ou 13 par jour) sont recopiées de `MAX_USAGE_WEEKS` du backend dans `usage-filters.ts`. Rien ne part avant « Afficher » : l'API note chaque lecture.
 - **Fidélité** (rétention) : garder l'intitulé de l'API, qui rappelle que les comptes supprimés n'y sont pas. Un compte est « revenu » s'il a ajouté un récit le 7e jour après l'inscription (ou le 30e), et ce jour-là seulement : ne pas écrire « depuis 7 jours ». Ne calculer aucun taux global, il est dans l'export.
@@ -100,6 +100,7 @@ D'après le guide [Project structure](https://nextjs.org/docs/app/getting-starte
 | `components/` | Composants partagés qui connaissent l'API (rôles, métriques) |
 | `lib/` | Fonctions sans affichage : appels à l'API, session, formats |
 | `__tests__/` | Tests unitaires |
+| `e2e/` | Tests des parcours, dans un vrai navigateur |
 
 Fichiers en `kebab-case`, composants en `PascalCase`, exports nommés sauf pour les fichiers spéciaux de Next.js. `'use client'` se place au point d'entrée (l'écran), pas dans chaque composant.
 
@@ -116,10 +117,21 @@ Fichiers en `kebab-case`, composants en `PascalCase`, exports nommés sauf pour 
 | `npm run typecheck` | Génère les types des routes, puis vérifie TypeScript |
 | `npm test` | Tests unitaires (Vitest) |
 | `npm run test:watch` | Tests relancés à chaque modification |
+| `npm run test:e2e` | Tests des parcours (Playwright), sur un build de production |
+
+## Tests des parcours
+
+`npm run test:e2e` fait un build, le sert sur le port 5174, puis joue dans Chrome la connexion, l'invitation, une action sensible, la publication d'une version et le menu de chaque rôle. Chrome doit être installé. Ces tests ne sont pas dans le hook de commit : ils durent environ une minute.
+
+- **Aucun serveur** : `e2e/fake-api.ts` répond à la place de l'API, avec les données inventées de `e2e/data.ts`. Un appel sans réponse prévue fait échouer le test. Le build garde cette fausse adresse : relancer `npm run build` avant `npm start`.
+- **Passkey** : `e2e/device.ts` branche l'authentificateur virtuel de Chromium. Le navigateur applique donc nos en-têtes de sécurité, et toute erreur en console fait échouer le test.
+- **Écrans quittés** : Next.js les garde, cachés, dans la page. Utiliser `getByRole`, qui les ignore, ou `.filter({ visible: true })`.
+- **Accessibilité** : axe contrôle chaque écran de `lib/screens.ts`. Un nouvel écran l'est donc aussi : ajouter ses lectures à `e2e/data.ts` et sa ligne à `e2e/menu.spec.ts`. Seule exception, le texte blanc sur l'orange de la maquette (3,3:1 au lieu de 4,5:1).
+- **Un échec** : `npx playwright show-trace <trace.zip>` le rejoue étape par étape. La trace est dans `test-results/`, ou jointe au job `e2e` en CI.
 
 ## Technologies
 
-Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Lucide (icônes), Vitest et Testing Library.
+Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Lucide (icônes), Vitest et Testing Library, Playwright et axe.
 
 Cette version de Next.js diffère des précédentes : lire le guide concerné dans `node_modules/next/dist/docs/` avant d'écrire du code.
 
@@ -139,6 +151,7 @@ Mêmes règles que le backend :
 |---|---|
 | `quality` | Lint, formatage, types, tests |
 | `build` | Build de production |
+| `e2e` | Parcours dans Chrome et accessibilité de chaque écran, API simulée |
 | `security` | Secrets dans l'historique (gitleaks), vulnérabilités `high` et `critical` des dépendances de production |
 
 ## Documentation liée

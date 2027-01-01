@@ -116,6 +116,10 @@ beforeEach(() => {
     const url = new URL(address);
     const json = (code: number, body: object = {}) =>
       new Response(JSON.stringify(body), { status: code });
+    // Testées dans `approvals.test.tsx`.
+    if (url.pathname.endsWith('/approvals')) {
+      return json(200, { actions: [], total: 0 });
+    }
     if (init.method === 'GET') {
       reads.push(url.search);
       const page = Number(url.searchParams.get('page'));
@@ -197,7 +201,11 @@ test('la liste se parcourt page par page', async () => {
 
 test('une liste non chargée se redemande', async () => {
   const api = fetch;
-  vi.stubGlobal('fetch', () => Promise.reject(new TypeError()));
+  vi.stubGlobal('fetch', (address: string, init: RequestInit) =>
+    address.includes('/approvals')
+      ? api(address, init)
+      : Promise.reject(new TypeError()),
+  );
   page();
   expect(await alertText()).toMatch(/^Connexion au serveur impossible/);
   vi.stubGlobal('fetch', api);

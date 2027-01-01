@@ -106,11 +106,9 @@ export interface PendingActionsPage extends Page {
   actions: PendingAction[];
 }
 
-/** `POST approvals/:id/approve`. */
-export interface Approval {
-  status: 'approved';
-  invitationSent?: boolean;
-}
+/** `POST approvals/:id/approve` et `POST approvals/:id/reject`. */
+export type Decision =
+  { status: 'approved'; invitationSent?: boolean } | { status: 'rejected' };
 
 // Historique : /v1/admin/audit
 

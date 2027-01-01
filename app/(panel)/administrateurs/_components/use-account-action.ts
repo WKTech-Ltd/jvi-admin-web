@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ApiError } from '@/lib/api';
-import type { AccountChange } from '@/lib/api-types';
+import type { AccountChange, Decision } from '@/lib/api-types';
 import { runSensitive } from '@/lib/identity';
 import { callWithSession } from '@/lib/session';
 import type { AccountAction } from './account-actions';
@@ -32,7 +32,7 @@ export function useAccountAction(onSettled: ActionModalProps['onSettled']) {
     setState({ pending: true });
     try {
       const change = await runSensitive(action.purpose, () =>
-        callWithSession<AccountChange>(action.path, action.request),
+        callWithSession<AccountChange | Decision>(action.path, action.request),
       );
       onSettled(
         change.status === 'approval_required'
