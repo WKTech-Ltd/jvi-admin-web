@@ -228,7 +228,22 @@ const aiUsage: AiUsageReport = {
   unknownCostCalls: 14,
   byUsage: [
     row,
-    { ...row, usage: 'transcription', model: 'modele-b', p95Ms: 900 },
+    {
+      ...row,
+      usage: 'transcription',
+      provider: 'fournisseur-b',
+      model: 'modele-b',
+      costEur: 12,
+      p95Ms: 900,
+    },
+    {
+      ...row,
+      usage: 'embeddings',
+      provider: 'fournisseur-c',
+      model: 'modele-c',
+      costEur: 4,
+      p95Ms: 300,
+    },
   ],
   averages: { perEntry: average, perStory: average, perDigest: average },
   latency: { extraction: latency, restitution: { ...latency, p95Ms: 2000 } },

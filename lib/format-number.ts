@@ -1,12 +1,10 @@
-const EUROS = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
-});
-const SMALL_EUROS = new Intl.NumberFormat('fr-FR', {
-  style: 'currency',
-  currency: 'EUR',
+/** Taux fixe et officiel : un euro vaut toujours 655,957 francs CFA. */
+export const FCFA_PER_EURO = 655.957;
+const FCFA = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const SMALL_FCFA = new Intl.NumberFormat('fr-FR', {
   maximumSignificantDigits: 2,
 });
+
 const PERCENT = new Intl.NumberFormat('fr-FR', {
   style: 'percent',
   maximumFractionDigits: 1,
@@ -22,9 +20,13 @@ export function formatNumber(value: number): string {
   return value.toLocaleString('fr-FR');
 }
 
-/** « 42,10 € ». Un très petit coût garde deux chiffres : « 0,0042 € ». */
-export function formatEuros(value: number): string {
-  return (value > 0 && value < 0.1 ? SMALL_EUROS : EUROS).format(value);
+/**
+ * Un montant de l'API, en euros, converti : « 26 238 FCFA ». Un petit coût garde
+ * deux chiffres, « 2,8 FCFA » : arrondi, il pourrait passer pour nul.
+ */
+export function formatFcfa(euros: number): string {
+  const amount = euros * FCFA_PER_EURO;
+  return `${(amount < 100 ? SMALL_FCFA : FCFA).format(amount)}\u00a0FCFA`;
 }
 
 /** Une part de 1 : « 64,8 % » pour 0,648. */
