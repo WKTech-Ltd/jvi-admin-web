@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Manrope } from 'next/font/google';
+import { connection } from 'next/server';
 import './globals.css';
 
 // Inter pour l'interface, Manrope pour les boutons et les pages de connexion
@@ -18,7 +19,13 @@ export const metadata: Metadata = {
   description: "Interface d'administration de Griomino",
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+/** Accepte que la page attende le serveur, voir `RootLayout`. */
+export const instant = false;
+
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
+  // Une page fabriquée au build n'aurait pas le nonce de `proxy.ts` : le
+  // navigateur refuserait ses scripts.
+  await connection();
   return (
     <html
       lang="fr"

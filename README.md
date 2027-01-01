@@ -56,6 +56,7 @@ L'interface masque ce qu'un rôle ne peut pas faire, mais c'est toujours l'API q
 - **Coût de l'IA** : un coût inconnu n'est jamais zéro, l'écran compte ces appels à part. Dès qu'une valeur est masquée, l'API ne détaille plus aucun coût : le total, le budget et les durées restent. `months.ts` ne propose que les mois que l'API accepte ; ses 90 jours sont recopiés de `RETENTION_DAYS` du backend. Une durée est comparée à son seuil sur 95 % des appels, comme dans la recette du pilote.
 - **Usage** : ne calculer aucun total, il trahirait les valeurs masquées. Dans un graphique, une valeur absente est une zone grise, un vrai zéro un trait sur l'axe. Les limites de période (53 semaines, ou 13 par jour) sont recopiées de `MAX_USAGE_WEEKS` du backend dans `usage-filters.ts`. Rien ne part avant « Afficher » : l'API note chaque lecture.
 - **Fidélité** (rétention) : garder l'intitulé de l'API, qui rappelle que les comptes supprimés n'y sont pas. Un compte est « revenu » s'il a ajouté un récit le 7e jour après l'inscription (ou le 30e), et ce jour-là seulement : ne pas écrire « depuis 7 jours ». Ne calculer aucun taux global, il est dans l'export.
+- **En-têtes de sécurité** : la CSP est dans `proxy.ts`, les autres dans `next.config.ts`. Seuls s'exécutent les scripts du site, et les seuls appels autorisés vont à l'API : une police, une image ou un service venus d'ailleurs seront bloqués sans message à l'écran, regarder la console. La CSP change à chaque requête, donc chaque page est rendue à la demande : ne pas retirer `connection()` de `app/layout.tsx`, ses scripts seraient refusés. Une balise `<style>` ou un `<script>` écrit dans la page sont refusés aussi ; l'attribut `style` est permis.
 - **Exports CSV** : `ExportButton` (`components/export-button.tsx`), qui envoie le jeton dans l'en-tête ; un simple lien serait refusé. Lire la réponse avec l'option `file` de `callApi` : un passage par du texte perdrait le BOM, et Excel abîmerait les accents.
 - **Erreurs** : tout échec est une `ApiError`. Afficher son `message`, en français. Pour choisir quoi faire, se fier à `status` et à `code`, jamais aux textes de l'API (`details`).
 
@@ -74,7 +75,7 @@ L'interface répond sur <http://localhost:5173>. Le port 5173 évite un conflit 
 
 ### Se brancher sur le backend local
 
-Ce projet lit une seule variable, `NEXT_PUBLIC_API_URL` : l'adresse de l'API, sans chemin (`http://localhost:3000` en local). Next.js la recopie dans le JavaScript au moment du build : la changer demande un nouveau build, et elle ne doit contenir aucun secret.
+Ce projet lit une seule variable, `NEXT_PUBLIC_API_URL` : l'adresse de l'API, sans chemin (`http://localhost:3000` en local). Next.js la recopie dans le JavaScript et dans la CSP au moment du build : la changer demande un nouveau build, et elle ne doit contenir aucun secret.
 
 Côté backend, dans `.env.development` :
 
