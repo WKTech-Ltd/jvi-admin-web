@@ -9,6 +9,11 @@ const PERCENT = new Intl.NumberFormat('fr-FR', {
   style: 'percent',
   maximumFractionDigits: 1,
 });
+const CHANGE = new Intl.NumberFormat('fr-FR', {
+  style: 'percent',
+  maximumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+});
 const SECONDS = new Intl.NumberFormat('fr-FR', {
   style: 'unit',
   unit: 'second',
@@ -32,6 +37,11 @@ export function formatFcfa(euros: number): string {
 /** Une part de 1 : « 64,8 % » pour 0,648. */
 export function formatPercent(ratio: number): string {
   return PERCENT.format(ratio);
+}
+
+/** Un écart, avec son signe : « +20 % » pour 0,2. */
+export function formatChange(ratio: number): string {
+  return CHANGE.format(ratio);
 }
 
 /** Une durée de l'API, en millisecondes : « 2,1 s ». */

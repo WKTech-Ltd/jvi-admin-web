@@ -9,7 +9,7 @@ const MENUS: Record<AdminRole, [link: string, title: string][]> = {
   ],
   privacy: [
     ['Confidentialité', 'Confidentialité'],
-    ['Usage et fidélité', 'Usage et fidélité'],
+    ['Usage et fidélité', "Usage de l'application"],
   ],
   access_manager: [
     ['Administrateurs', 'Liste des administrateurs'],
@@ -17,7 +17,7 @@ const MENUS: Record<AdminRole, [link: string, title: string][]> = {
     ['Confidentialité', 'Confidentialité'],
     ['Santé du service', 'Santé du service'],
     ['Métriques IA', 'Intelligence artificielle : coûts et rapidité'],
-    ['Usage et fidélité', 'Usage et fidélité'],
+    ['Usage et fidélité', "Usage de l'application"],
   ],
 };
 

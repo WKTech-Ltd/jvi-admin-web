@@ -159,6 +159,23 @@ test('survoler une colonne donne sa valeur et ses dates', async () => {
   );
 });
 
+test('un écart compare deux périodes visibles, jamais une valeur absente', async () => {
+  render(<UsageSection />);
+  const over = async (title: string, index: number) => {
+    const section = await chart(title);
+    fireEvent.mouseEnter(columns(section)[index]);
+    return clean(section.textContent);
+  };
+  // De 1 250 à 80 récits, et de 15 à 9 utilisateurs.
+  expect(await over('Récits écrits', 1)).toMatch(
+    /-94 % par rapport à la semaine d'avant/,
+  );
+  expect(await over('Utilisateurs actifs', 1)).toMatch(/-40 %/);
+  expect(await over('Récits écrits', 0)).not.toMatch(/par rapport/);
+  expect(await over('Récits écrits', 2)).not.toMatch(/par rapport/);
+  expect(await over('Restitutions générées', 1)).not.toMatch(/par rapport/);
+});
+
 test('une valeur absente laisse un trou, un zéro reste dessiné', async () => {
   render(<UsageSection />);
   const bars = (section: HTMLElement) =>

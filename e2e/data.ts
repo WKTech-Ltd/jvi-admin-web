@@ -261,6 +261,12 @@ const usage: UsageReport = {
   },
   periods: [
     {
+      periodStart: '2026-11-30',
+      periodEnd: '2026-12-06',
+      activity: { status: 'suppressed', entries: null, activeUsers: null },
+      stories: { status: 'suppressed', count: null },
+    },
+    {
       periodStart: '2026-12-07',
       periodEnd: '2026-12-13',
       activity: { status: 'available', entries: 80, activeUsers: 12 },
@@ -269,8 +275,8 @@ const usage: UsageReport = {
     {
       periodStart: '2026-12-14',
       periodEnd: '2026-12-20',
-      activity: { status: 'suppressed', entries: null, activeUsers: null },
-      stories: { status: 'suppressed', count: null },
+      activity: { status: 'available', entries: 96, activeUsers: 9 },
+      stories: { status: 'available', count: 4 },
     },
     {
       periodStart: '2026-12-21',

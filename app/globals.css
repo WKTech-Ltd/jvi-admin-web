@@ -49,6 +49,9 @@
   --color-service-1: #f8c4b5;
   --color-service-2: #e1f3b5;
   --color-service-3: #ff7e87;
+  --color-level-1: #ffe3d8;
+  --color-level-2: #febca0;
+  --color-level-3: #ff8c62;
 
   /* Rôles administrateur : la puce, puis le libellé quand il est plus foncé */
   --color-role-access: #a08ef9;
@@ -102,6 +105,22 @@
 @theme inline {
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-manrope), system-ui, sans-serif;
+}
+
+/*
+ * Barre d'un graphique de 10rem de haut (h-40), de plus en plus orange. La
+ * couleur suit la hauteur du graphique, pas celle de la barre : deux barres
+ * voisines ont la même couleur au même niveau.
+ */
+@utility bg-levels {
+  background: linear-gradient(
+      to top,
+      var(--color-level-1),
+      var(--color-level-2),
+      var(--color-level-3),
+      var(--color-primary)
+    )
+    bottom / 100% 10rem no-repeat;
 }
 
 @layer base {

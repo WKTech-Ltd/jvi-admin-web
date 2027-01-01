@@ -25,10 +25,7 @@ export function UsageSection() {
   };
 
   return (
-    <section aria-labelledby="usage" className="flex flex-col gap-4 text-label">
-      <h2 id="usage" className="text-setting">
-        Usage
-      </h2>
+    <div className="flex flex-col gap-4 text-label">
       <UsageForm filters={filters} query={query} onShow={show} />
       <ApiContent result={report}>
         {({ definition, periods }) => {
@@ -60,6 +57,7 @@ export function UsageSection() {
                     key={metric.title}
                     metric={metric}
                     periods={periods}
+                    granularity={definition.granularity}
                   />
                 ))}
               </div>
@@ -73,6 +71,6 @@ export function UsageSection() {
           );
         }}
       </ApiContent>
-    </section>
+    </div>
   );
 }

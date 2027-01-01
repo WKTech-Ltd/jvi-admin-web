@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { MetricValue } from '@/components/metric-value';
-import { Card } from '@/components/ui/card';
 import { formatDays, formatShortDay } from '@/lib/format-date';
 import { formatNumber } from '@/lib/format-number';
 import { scale } from './scale';
+import { Trend } from './trend';
+import type { Granularity } from './usage-filters';
 import type { UsageMetric, UsagePeriod } from './usage-metrics';
 
 const MAX_DATES = 4;
@@ -16,10 +17,13 @@ const MAX_DATES = 4;
 export function UsageChart({
   metric: { title, read },
   periods,
+  granularity,
 }: {
   metric: UsageMetric;
   periods: UsagePeriod[];
+  granularity: Granularity;
 }) {
+  const titleId = useId();
   const [hovered, setHovered] = useState<UsagePeriod>();
   const points = periods.map((period) => ({ period, ...read(period) }));
   // Sans survol, la dernière période terminée : celle en cours n'a rien à dire.
@@ -32,14 +36,25 @@ export function UsageChart({
   const dateEvery = Math.ceil(points.length / MAX_DATES);
 
   return (
-    <Card title={title} titleAs="h3">
-      <div>
+    <section
+      aria-labelledby={titleId}
+      className="flex min-w-0 flex-col gap-4 rounded-lg border border-border p-6"
+    >
+      <h2 id={titleId} className="text-section">
+        {title}
+      </h2>
+      <div className="flex flex-col gap-1">
         <p className="text-page-title">
           <MetricValue status={shown.status} value={shown.value} />
         </p>
         <p className="text-label text-muted">
           {formatDays(shown.period.periodStart, shown.period.periodEnd)}
         </p>
+        <Trend
+          value={shown.value}
+          previous={points[points.indexOf(shown) - 1]?.value}
+          granularity={granularity}
+        />
       </div>
       <div
         aria-hidden="true"
@@ -71,7 +86,7 @@ export function UsageChart({
                 >
                   {value !== null && (
                     <div
-                      className="min-h-0.5 w-full max-w-6 rounded-t-sm bg-lavender group-hover:bg-white"
+                      className="min-h-0.5 w-full max-w-6 rounded-t-sm bg-levels group-hover:opacity-70"
                       style={{ height: `${(value / top) * 100}%` }}
                     />
                   )}
@@ -92,6 +107,6 @@ export function UsageChart({
           </div>
         </div>
       </div>
-    </Card>
+    </section>
   );
 }
