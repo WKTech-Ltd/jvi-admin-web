@@ -53,6 +53,10 @@ test('une fois déconnecté, « Précédent » ne remontre rien', async ({
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Se déconnecter' })
+    .click();
   await expect(page).toHaveURL('/connexion');
   await page.goBack();
   await expect(page).toHaveURL('/connexion');
