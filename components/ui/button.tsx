@@ -9,6 +9,9 @@ const VARIANTS = {
   danger: 'bg-danger text-white hover:bg-danger-hover disabled:bg-disabled',
   ghost:
     'font-medium! text-white hover:bg-surface-2 disabled:bg-transparent disabled:text-disabled',
+  /** Comme `ghost`, mais rouge au survol : quitter, retirer, interrompre. */
+  ghostDanger:
+    'font-medium! text-white hover:bg-danger-hover disabled:bg-transparent disabled:text-disabled',
 };
 
 const SIZES = {

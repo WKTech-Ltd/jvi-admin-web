@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { PanelShell } from '@/app/(panel)/_components/panel-shell';
 import type { AdminRole } from '@/lib/api-types';
 import { SCREENS, type ScreenPath } from '@/lib/screens';
@@ -17,6 +17,16 @@ const navigation = vi.hoisted(() => ({ segment: '' }));
 vi.mock('next/navigation', () => ({
   useSelectedLayoutSegment: () => navigation.segment,
 }));
+
+// jsdom ne fournit ni showModal, ni close.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+});
 
 const fetchApi = vi.fn(() => Promise.resolve(new Response('{}')));
 
@@ -119,12 +129,29 @@ test('le bouton du petit écran ouvre le volet du menu', () => {
   expect(panel?.contains(menu())).toBe(true);
 });
 
-test('« Se déconnecter » ferme la session', async () => {
-  open('operations', '/sante');
+/** Le bouton du menu, puis celui de la modale, qui portent le même texte. */
+function leave() {
   fireEvent.click(screen.getByText('Se déconnecter'));
+  return within(screen.getByRole('dialog'));
+}
+
+test('« Se déconnecter » ferme la session une fois confirmé', async () => {
+  open('operations', '/sante');
+  const modal = leave();
+  expect(getAdmin()).not.toBeNull();
+
+  fireEvent.click(modal.getByRole('button', { name: 'Se déconnecter' }));
   await waitFor(() => expect(getAdmin()).toBeNull());
   expect(fetchApi).toHaveBeenCalledExactlyOnceWith(
     expect.stringContaining('/v1/admin/auth/logout'),
     expect.anything(),
   );
+});
+
+test('la déconnexion annulée laisse la session ouverte', () => {
+  open('operations', '/sante');
+  fireEvent.click(leave().getByRole('button', { name: 'Annuler' }));
+
+  expect(getAdmin()).not.toBeNull();
+  expect(fetchApi).not.toHaveBeenCalled();
 });
