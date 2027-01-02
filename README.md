@@ -87,6 +87,39 @@ ADMIN_WEBAUTHN_RP_ID=localhost
 
 L'origine doit être exacte, port compris, sinon la passkey est refusée. Il faut aussi les deux secrets admin et un premier compte : voir [Authentification de l'administration](https://github.com/WKTech-Ltd/jvi-backend/blob/develop/docs/admin-authentication.md).
 
+## Mise en ligne
+
+Hébergeur : **Vercel**. Chaque page est rendue à la demande, la CSP portant un nonce par requête : un hébergement de fichiers ne convient pas. Le build utilise Node 24, fixé par `engines.node` dans `package.json`, car Vercel ne lit pas `.nvmrc`.
+
+L'adresse exacte du panel n'est pas écrite ici, ce dépôt étant public : elle se lit chez l'hébergeur.
+
+### Variables à poser
+
+| Où | Variable | Valeur |
+|---|---|---|
+| Hébergeur du panel | `NEXT_PUBLIC_API_URL` | Adresse de l'API, sans chemin |
+| API (Render) | `ADMIN_WEBAUTHN_ORIGIN` | Origine exacte du panel, en HTTPS |
+| API (Render) | `ADMIN_WEBAUTHN_RP_ID` | Son nom d'hôte, sans protocole ni port |
+| API (Render) | `CORS_ORIGIN` | La même origine ; plusieurs se séparent par des virgules |
+
+`NEXT_PUBLIC_API_URL` est recopiée dans le JavaScript et dans la CSP au moment du build : la changer demande un nouveau déploiement, pas un simple redémarrage. Côté API, Render ignore une variable `sync: false` ajoutée après la création du service : la poser à la main.
+
+### Changer d'adresse coupe les accès
+
+Une passkey est liée au nom d'hôte du panel, et l'API n'en accepte qu'un à la fois (`ADMIN_WEBAUTHN_ORIGIN` est une seule origine). Après un changement d'adresse, plus personne ne se connecte, et une passkey ne se rattrape pas : le compte est à recréer. Le compte de départ n'aggrave pas seulement les choses : il ne se crée qu'une fois. `admin:bootstrap` pose un nœud `AdminBootstrap {id: 'initial'}`, dont l'identifiant est unique (migration V21), et ne renouvelle son jeton que tant que la passkey n'est pas enregistrée. Enregistrer une passkey sur une adresse provisoire consomme donc l'unique compte de départ : après un changement d'adresse, plus personne ne se connecte ni n'invite, et il faut retirer ce compte et ce nœud en base pour recommencer.
+
+Donc sur une adresse provisoire, s'en tenir à ce qui ne demande pas de compte, et ne créer le premier compte qu'une fois l'adresse définitive en place.
+
+### Déployer
+
+1. `develop` à jour, CI verte : déployer depuis `develop`, jamais depuis une branche de travail.
+2. Contrôler l'en-tête `content-security-policy` de la page de connexion : un `nonce-…` différent à chaque requête, et l'adresse de l'API dans `connect-src`.
+3. Vérifier la connexion par passkey, puis qu'une autre origine est bien refusée par l'API.
+
+### Retour en arrière
+
+Remettre en production le déploiement précédent (« Instant Rollback » dans Vercel) : rien n'est rebâti, donc son `NEXT_PUBLIC_API_URL` revient avec lui. Ce retour ne touche ni l'API, ni les comptes, ni les passkeys.
+
 ## Organisation du code
 
 D'après le guide [Project structure](https://nextjs.org/docs/app/getting-started/project-structure) de Next.js : `app/` sert au routage, le code partagé vit à la racine.
