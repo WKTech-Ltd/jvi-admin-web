@@ -1,7 +1,7 @@
 import { MetricValue } from '@/components/metric-value';
 import { Table } from '@/components/ui/table';
 import type { AiUsageReport } from '@/lib/api-types';
-import { formatEuros, formatSeconds } from '@/lib/format-number';
+import { formatFcfa, formatSeconds } from '@/lib/format-number';
 import { serviceName, USAGES } from './usage-names';
 
 const COLUMNS = [
@@ -39,7 +39,7 @@ export function UsagesTable({
             <MetricValue
               status={suppressed ? 'suppressed' : row.status}
               value={row.costEur}
-              format={formatEuros}
+              format={formatFcfa}
             />
           </td>
           <td>{formatSeconds(row.p50Ms)}</td>

@@ -120,9 +120,38 @@ test('chaque mois a ses taux et ses comptes, jamais 0 % pour une absence', async
   ]);
 });
 
+test('les cartes montrent le dernier mois mesurable, pas une moyenne', async () => {
+  render(<RetentionSection />);
+  const card = async (name: string) =>
+    clean((await screen.findByRole('region', { name })).textContent);
+  expect(await card('Après 7 jours')).toBe(
+    'Après 7 jours43,8 % des comptes créés en novembre 2026Comptes revenus : 7 sur 16',
+  );
+  expect(await card('Après 30 jours')).toBe(
+    'Après 30 jours8,3 % des comptes créés en octobre 2026Comptes revenus : 1 sur 12',
+  );
+});
+
+test('sans mois mesurable, les cartes ne montrent aucun taux', async () => {
+  answer = {
+    ...report,
+    j7: [hidden('2026-12', 'suppressed')],
+    j30: [hidden('2026-12', 'pending')],
+  };
+  render(<RetentionSection />);
+  for (const name of ['Après 7 jours', 'Après 30 jours']) {
+    const card = await screen.findByRole('region', { name });
+    expect(card.textContent).toBe(
+      `${name}Aucun mois mesurable pour l'instant.`,
+    );
+  }
+});
+
 test('le calcul est expliqué, avec le seuil et les exclusions', async () => {
   render(<RetentionSection />);
-  const section = await screen.findByRole('region', { name: 'Fidélité' });
+  const section = await screen.findByRole('region', {
+    name: 'Fidélité des utilisateurs',
+  });
   await within(section).findByRole('table');
   const text = clean(section.textContent);
   expect(text).toMatch(/la part de ceux qui ont ajouté un récit le 7e jour/);

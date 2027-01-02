@@ -150,6 +150,13 @@ let asked: (string | null)[];
 const clean = (text: string | null) => (text ?? '').replace(/\s+/g, ' ');
 const card = async (name: string) =>
   clean((await screen.findByRole('region', { name })).textContent);
+/** Chaque barre de la consommation, avec sa part. */
+const shares = async () =>
+  within(
+    await screen.findByRole('region', { name: 'Consommation par service' }),
+  )
+    .getAllByRole('listitem')
+    .map((bar) => clean(bar.textContent));
 const rows = async (name: string) =>
   within(await screen.findByRole('table', { name }))
     .getAllByRole('row')
@@ -195,42 +202,55 @@ function open(answer: AiUsageReport) {
 test('un mois normal : la dépense, le budget et les temps, sans alerte', async () => {
   open(normal);
   const spending = await card('Dépense du mois');
-  expect(spending).toMatch(/40,00 €61,5 % du budget de 65,00 €/);
-  expect(spending).toMatch(/Dans le budget$/);
-  expect(await card('Analyse des récits')).toMatch(
-    /^Analyse des récits2,1 s.*pour 3 s viséesDans les temps.*0,9 s ou moins\.Appels de plus de 3 s : 3$/,
+  // 40 € et 65 €, à 655,957 FCFA l'euro.
+  expect(spending).toBe(
+    'Dépense du mois26 238 FCFA sur 42 637 FCFA de budget' +
+      '61,5 % du budget mensuel Dans le budget',
   );
-  expect(await card('Restitutions')).toMatch(/6,2 s.*10 s.*Dans les temps/);
+  expect(await card('Analyse des récits')).toMatch(
+    /^Analyse des récits2,1 sDans les temps.*pour 3 s visées.*0,9 s ou moins\.Appels de plus de 3 s : 3$/,
+  );
+  expect(await card('Restitutions')).toMatch(
+    /6,2 sDans les temps.*10 s visées/,
+  );
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
 test('les coûts moyens gardent leurs petits montants', async () => {
   open(normal);
-  expect(await card('Coût moyen')).toBe(
-    'Coût moyen' +
-      'Un récit0,012 €Récits comptés : 90' +
-      'Une restitution0,30 €Restitutions comptées : 40' +
-      'Un bilanNon disponibleBilans comptés : 0',
+  expect(await card("Coût moyen d'un récit")).toBe(
+    "Coût moyen d'un récit8,1 FCFARécits comptés : 90",
+  );
+  expect(await card("Coût moyen d'une restitution")).toBe(
+    "Coût moyen d'une restitution197 FCFARestitutions comptées : 40",
+  );
+  expect(await card("Coût moyen d'un bilan")).toBe(
+    "Coût moyen d'un bilanNon disponibleBilans comptés : 0",
   );
 });
 
 test('chaque service a sa part, du plus cher au moins cher', async () => {
   open(normal);
-  expect(await rows('Part de chaque service')).toEqual([
+  expect(await shares()).toEqual([
+    '75 % Claude (Anthropic)',
+    '24,8 % AssemblyAI',
+    '0,3 % Mistral',
+  ]);
+  expect(await rows('Détail par service')).toEqual([
     [
       'Claude (Anthropic)Analyse des récits, Restitutions',
       '140',
-      '30,00 €',
+      '19 679 FCFA',
       '75 %',
     ],
-    ['AssemblyAITranscription', '100', '9,90 €', '24,8 %'],
-    ['MistralIndexation des récits', '100', '0,10 €', '0,3 %'],
+    ['AssemblyAITranscription', '100', '6 494 FCFA', '24,8 %'],
+    ['MistralIndexation des récits', '100', '66 FCFA', '0,3 %'],
   ]);
   expect((await rows('Détail par usage'))[2]).toEqual([
     'RestitutionsClaude (Anthropic) · claude-sonnet-5-5',
     '40',
     '2',
-    '12,00 €',
+    '7 871 FCFA',
     '0,9 s',
     '6,2 s',
   ]);
@@ -248,7 +268,7 @@ test('un budget ou un temps dépassé alerte avant tout le reste', async () => {
   });
   const alert = await screen.findByRole('alert');
   expect(clean(alert.textContent)).toBe(
-    'Budget dépassé : 70,00 € dépensés, pour 65,00 € prévus.' +
+    'Budget dépassé : 45 917 FCFA dépensés, pour 42 637 FCFA prévus.' +
       "Analyse des récits trop lente : 95 % des appels durent jusqu'à 4 s, pour 3 s visées.",
   );
   const spending = screen.getByRole('region', { name: 'Dépense du mois' });
@@ -298,11 +318,11 @@ test('un coût inconnu est signalé, jamais compté comme zéro', async () => {
   expect(await card('Dépense du mois')).toMatch(
     /Dans le budget, hors coûts inconnus.*absents du total : 112\. La dépense réelle est plus élevée\./,
   );
-  expect(await card('Coût moyen')).toMatch(
+  expect(await card("Coût moyen d'un récit")).toMatch(
     /Récits comptés : 80Écartés, car leur coût est inconnu : 10/,
   );
-  const [claude, groq] = await rows('Part de chaque service');
-  expect(claude[2]).toBe('20,00 €Appels au coût inconnu : 12');
+  const [claude, groq] = await rows('Détail par service');
+  expect(claude[2]).toBe('13 119 FCFAAppels au coût inconnu : 12');
   expect(groq.slice(2)).toEqual([
     'Non disponibleAppels au coût inconnu : 100',
     '—',
@@ -312,15 +332,20 @@ test('un coût inconnu est signalé, jamais compté comme zéro', async () => {
 test('masqué, l’écran garde le total, le budget et les temps', async () => {
   open(masked);
   const spending = await card('Dépense du mois');
-  expect(spending).toMatch(/40,00 €61,5 % du budget de 65,00 €/);
+  expect(spending).toMatch(/26 238 FCFA sur 42 637 FCFA.*61,5 %/);
   expect(spending).toMatch(/coût inconnu est masqué/);
   expect(await card('Analyse des récits')).toMatch(
     /2,1 s.*Dans les temps.*Masqué/,
   );
   screen.getByText(/certains chiffres concernent trop peu de personnes/);
-  expect(await card('Coût moyen')).not.toMatch(/€|Non disponible/);
+  for (const what of ['un récit', 'une restitution', 'un bilan']) {
+    expect(await card(`Coût moyen d'${what}`)).not.toMatch(
+      /FCFA|Non disponible/,
+    );
+  }
+  expect(await card('Consommation par service')).toMatch(/Parts masquées/);
 
-  for (const line of await rows('Part de chaque service')) {
+  for (const line of await rows('Détail par service')) {
     expect(line.slice(1)).toEqual([
       expect.stringMatching(/^Masqué/),
       expect.stringMatching(/^Masqué/),
@@ -343,7 +368,7 @@ test('un mois en partie effacé n’a ni total ni verdict sur le budget', async 
   });
   await screen.findByText(/Mois en partie effacé : .* 2 oct\. 2026/);
   const spending = await card('Dépense du mois');
-  expect(spending).toMatch(/Pas de total.*Budget prévu : 65,00 €/);
+  expect(spending).toMatch(/Pas de total.*Budget prévu : 42 637 FCFA/);
   expect(spending).not.toMatch(/Dans le budget|dépassé|%/);
   expect(asked).toEqual(['2026-10']);
 });

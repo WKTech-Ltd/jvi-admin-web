@@ -72,6 +72,12 @@ const rows = async () =>
         .map((cell) => cell.textContent.replace(/\s/g, ' ')),
     );
 
+/** Le texte de chaque jauge, dans l'ordre. */
+const gauges = async () =>
+  within(await screen.findByRole('list', { name: 'Fonctions principales' }))
+    .getAllByRole('listitem')
+    .map((gauge) => gauge.textContent);
+
 const summary = () => screen.getByRole('status').textContent;
 
 beforeEach(() => {
@@ -101,10 +107,10 @@ afterEach(async () => {
 
 test('tout va bien : une phrase le dit, puis une ligne par partie', async () => {
   open(healthy);
-  const works = ['Fonctionne', '0', '0', '0'];
+  const works = ['Fonctionne', '0', '0', '0', '—'];
   expect(await rows()).toEqual([
-    ['Base de données (Neo4j)', 'Fonctionne', '—', '—', '—'],
-    ['Gestion des files (Redis)', 'Fonctionne', '—', '—', '—'],
+    ['Base de données (Neo4j)', 'Fonctionne', '—', '—', '—', '—'],
+    ['Gestion des files (Redis)', 'Fonctionne', '—', '—', '—', '—'],
     ['Transcription des récits dictés', ...works],
     ['Détection des émotions', ...works],
     ['Détection des dépenses', ...works],
@@ -112,8 +118,8 @@ test('tout va bien : une phrase le dit, puis une ligne par partie', async () => 
     ['Notifications', ...works],
     ['Indexation des récits', ...works],
     ['Suivi des transactions', ...works],
-    ['Dialogue avec le passé', 'Fonctionne', '—', '—', '—'],
-    ['Courriels', 'Fonctionne', '—', '—', '—'],
+    ['Dialogue avec le passé', 'Fonctionne', '—', '—', '—', '—'],
+    ['Courriels', 'Fonctionne', '—', '—', '—', '—'],
   ]);
   expect(summary()).toMatch(/^Tout fonctionne : aucun problème sur les 11/);
 });
@@ -130,9 +136,10 @@ test('une file en panne passe en premier, avec ses échecs récents', async () =
     '1 250',
     '2',
     '6',
+    'Élevée',
   ]);
   expect(summary()).toBe('1 partie sur 11 a un problème.');
-  screen.getByRole('columnheader', { name: /Échecs des 15 dernières minutes/ });
+  screen.getByRole('columnheader', { name: /Échecs en 15 min/ });
 });
 
 test('une file muette n’affiche jamais zéro échec', async () => {
@@ -143,6 +150,22 @@ test('une file muette n’affiche jamais zéro échec', async () => {
     'Inconnu',
     'Inconnu',
     'Inconnu',
+    'Élevée',
+  ]);
+});
+
+test('les jauges montrent les quatre fonctions principales, sans pourcentage', async () => {
+  open(
+    withQueues({
+      story: { ...idle, status: 'down', failed: 6 },
+      expense: silent,
+    }),
+  );
+  expect(await gauges()).toEqual([
+    'Transcription des récits dictésFonctionne0 Échecs en 15 min',
+    'Détection des émotionsFonctionne0 Échecs en 15 min',
+    "Restitutions et bilansTrop d'échecs6 Échecs en 15 min",
+    'Détection des dépensesNe répond pasInconnu Échecs en 15 min',
   ]);
 });
 
@@ -150,7 +173,7 @@ test('à 100 échecs, l’API a cessé de compter', async () => {
   open(
     withQueues({ mail: { ...idle, status: 'down', failed: 100 } } as object),
   );
-  expect((await rows())[0].at(-1)).toBe('100 ou plus');
+  expect((await rows())[0].at(-2)).toBe('100 ou plus');
 });
 
 test('un module en erreur compte, même si sa file va bien ou s’il n’en a pas', async () => {
@@ -165,6 +188,7 @@ test('un module en erreur compte, même si sa file va bien ou s’il n’en a pa
     '0',
     '0',
     '0',
+    'Moyenne',
   ]);
   expect(mail[0]).toBe('Courriels');
   expect(others.every(([, state]) => state === 'Fonctionne')).toBe(true);
@@ -205,13 +229,13 @@ test('rien ne s’actualise seul : seul le bouton relit, et l’heure suit', asy
   // Ouverte à cette heure-là, pour que son jeton n'ait pas à être renouvelé.
   openSession(session);
   open(healthy);
-  await screen.findByText(/^Dernière lecture : 31 déc\. 2026.*10:00$/);
+  await screen.findByText(/^Mis à jour : 31 déc\. 2026.*10:00$/);
   await vi.advanceTimersByTimeAsync(10 * 60_000);
   expect(calls).toEqual(['/v1/admin/monitoring/status']);
 
   reply = withQueues({ emotion: silent });
   fireEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
-  await screen.findByText(/^Dernière lecture : .*10:10$/);
+  await screen.findByText(/^Mis à jour : .*10:10$/);
   expect(calls).toHaveLength(2);
   expect(summary()).toBe('1 partie sur 11 a un problème.');
 });
@@ -225,7 +249,7 @@ test('une API injoignable est annoncée comme une panne, sans ancien état', asy
     /^L'API ne répond pas du tout\..*sans doute en panne/,
   );
   expect(screen.queryByRole('table')).toBeNull();
-  expect(screen.queryByText(/Dernière lecture/)).toBeNull();
+  expect(screen.queryByText(/Mis à jour/)).toBeNull();
 
   reply = healthy;
   fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));

@@ -1,6 +1,6 @@
 import { StatusMessage } from '@/components/ui/status-message';
 import type { AiUsageReport } from '@/lib/api-types';
-import { formatEuros, formatSeconds } from '@/lib/format-number';
+import { formatFcfa, formatSeconds } from '@/lib/format-number';
 import { isSlow } from './latency-card';
 
 /** Les dépassements, en haut de l'écran pour se voir sans défiler. */
@@ -16,8 +16,8 @@ export function Overruns({ report }: { report: AiUsageReport }) {
     <div role="alert" className="flex flex-col gap-2">
       {overBudget && spentEur !== null && (
         <StatusMessage tone="danger">
-          Budget dépassé : {formatEuros(spentEur)} dépensés, pour{' '}
-          {formatEuros(budgetEur)} prévus.
+          Budget dépassé : {formatFcfa(spentEur)} dépensés, pour{' '}
+          {formatFcfa(budgetEur)} prévus.
         </StatusMessage>
       )}
       {slow.map(({ name, p95Ms, thresholdMs }) => (

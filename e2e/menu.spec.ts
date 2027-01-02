@@ -4,20 +4,20 @@ import { expect, expectLoaded, test } from './test';
 /** Le menu de chaque rôle, avec le titre de l'écran que chaque lien ouvre. */
 const MENUS: Record<AdminRole, [link: string, title: string][]> = {
   operations: [
-    ['Santé du service', 'État du service'],
-    ['Métriques IA', "Coût et rapidité de l'IA"],
+    ['Santé du service', 'Santé du service'],
+    ['Métriques IA', 'Intelligence artificielle : coûts et rapidité'],
   ],
   privacy: [
     ['Confidentialité', 'Confidentialité'],
-    ['Usage et fidélité', 'Usage et fidélité'],
+    ['Usage et fidélité', "Usage de l'application"],
   ],
   access_manager: [
     ['Administrateurs', 'Liste des administrateurs'],
     ["Journal d'audit", 'Historique des actions'],
     ['Confidentialité', 'Confidentialité'],
-    ['Santé du service', 'État du service'],
-    ['Métriques IA', "Coût et rapidité de l'IA"],
-    ['Usage et fidélité', 'Usage et fidélité'],
+    ['Santé du service', 'Santé du service'],
+    ['Métriques IA', 'Intelligence artificielle : coûts et rapidité'],
+    ['Usage et fidélité', "Usage de l'application"],
   ],
 };
 
@@ -57,6 +57,6 @@ test('sur téléphone, choisir un écran referme le menu', async ({
   await menu.getByRole('link', { name: 'Métriques IA' }).click();
   await expect(menu).toBeHidden();
   await expect(
-    page.getByRole('heading', { name: "Coût et rapidité de l'IA" }),
+    page.getByRole('heading', { name: 'Intelligence artificielle' }),
   ).toBeVisible();
 });

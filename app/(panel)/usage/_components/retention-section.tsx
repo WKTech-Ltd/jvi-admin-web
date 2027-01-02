@@ -3,6 +3,7 @@
 import { ApiContent } from '@/components/api-content';
 import { ExportButton } from '@/components/export-button';
 import { MetricValue } from '@/components/metric-value';
+import { HighlightCard } from '@/components/ui/highlight-card';
 import { Meter } from '@/components/ui/meter';
 import { EmptyState } from '@/components/ui/states';
 import { Table } from '@/components/ui/table';
@@ -41,6 +42,44 @@ function ReturnRate({
   );
 }
 
+/**
+ * Le taux du dernier mois mesurable, et non de tous : seule l'API sait quels
+ * mois compter. Elle les donne du plus récent au plus ancien.
+ */
+function LatestReturn({
+  title,
+  metrics,
+}: {
+  title: string;
+  metrics: RetentionMetric[];
+}) {
+  const latest = metrics.find(({ status }) => status === 'available');
+  if (!latest) {
+    return (
+      <HighlightCard title={title} titleAs="h3">
+        <p>Aucun mois mesurable pour l&apos;instant.</p>
+      </HighlightCard>
+    );
+  }
+  const { retentionRatePercent, returnedAccounts, eligibleAccounts } = latest;
+  // Le 15 : le 1er à minuit UTC est encore la veille en Amérique.
+  const month = formatMonth(`${latest.cohortMonth}-15`).toLowerCase();
+  const ratio = (retentionRatePercent ?? 0) / 100;
+  return (
+    <HighlightCard title={title} titleAs="h3">
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="text-quote">{formatPercent(ratio)}</span>{' '}
+        <span>des comptes créés en {month}</span>
+      </p>
+      <Meter ratio={ratio} tone="onViolet" />
+      <p>
+        Comptes revenus : {formatNumber(returnedAccounts ?? 0)} sur{' '}
+        {formatNumber(eligibleAccounts ?? 0)}
+      </p>
+    </HighlightCard>
+  );
+}
+
 export function RetentionSection() {
   const report = useApi<RetentionReport>('/v1/admin/privacy/retention');
 
@@ -49,8 +88,8 @@ export function RetentionSection() {
       aria-labelledby="fidelite"
       className="flex flex-col gap-4 text-label"
     >
-      <h2 id="fidelite" className="text-setting">
-        Fidélité
+      <h2 id="fidelite" className="text-page-title">
+        Fidélité des utilisateurs
       </h2>
       <ApiContent result={report}>
         {({ definition, j7, j30 }) =>
@@ -69,6 +108,10 @@ export function RetentionSection() {
                 >
                   Exporter la fidélité (CSV)
                 </ExportButton>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 xl:max-w-3/4">
+                <LatestReturn title="Après 7 jours" metrics={j7} />
+                <LatestReturn title="Après 30 jours" metrics={j30} />
               </div>
               <Table
                 caption={definition.label}

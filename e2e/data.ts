@@ -168,7 +168,7 @@ const monitoring: MonitoringStatus = {
     transcription: idle,
     emotion: idle,
     expense: idle,
-    story: { ...idle, waiting: 1250, failed: 14 },
+    story: { ...idle, status: 'down', waiting: 1250, failed: 14 },
     notification: { ...idle, status: 'down' },
     embedding: idle,
     transaction: idle,
@@ -228,7 +228,22 @@ const aiUsage: AiUsageReport = {
   unknownCostCalls: 14,
   byUsage: [
     row,
-    { ...row, usage: 'transcription', model: 'modele-b', p95Ms: 900 },
+    {
+      ...row,
+      usage: 'transcription',
+      provider: 'fournisseur-b',
+      model: 'modele-b',
+      costEur: 12,
+      p95Ms: 900,
+    },
+    {
+      ...row,
+      usage: 'embeddings',
+      provider: 'fournisseur-c',
+      model: 'modele-c',
+      costEur: 4,
+      p95Ms: 300,
+    },
   ],
   averages: { perEntry: average, perStory: average, perDigest: average },
   latency: { extraction: latency, restitution: { ...latency, p95Ms: 2000 } },
@@ -246,6 +261,12 @@ const usage: UsageReport = {
   },
   periods: [
     {
+      periodStart: '2026-11-30',
+      periodEnd: '2026-12-06',
+      activity: { status: 'suppressed', entries: null, activeUsers: null },
+      stories: { status: 'suppressed', count: null },
+    },
+    {
       periodStart: '2026-12-07',
       periodEnd: '2026-12-13',
       activity: { status: 'available', entries: 80, activeUsers: 12 },
@@ -254,8 +275,8 @@ const usage: UsageReport = {
     {
       periodStart: '2026-12-14',
       periodEnd: '2026-12-20',
-      activity: { status: 'suppressed', entries: null, activeUsers: null },
-      stories: { status: 'suppressed', count: null },
+      activity: { status: 'available', entries: 96, activeUsers: 9 },
+      stories: { status: 'available', count: 4 },
     },
     {
       periodStart: '2026-12-21',
